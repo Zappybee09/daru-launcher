@@ -1,0 +1,12 @@
+/target
+**/*.rs.bk
+/bin/
+/cache/
+/data/
+/logs/
+/mods/
+/*.exe
+/daru-config.ini
+/game-dir.txt
+
+

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Daru Launcher
+Comment=Daru Launcher v1.0.0 (Bloodborne x GTA 6 Edition) for Linux
+Exec=bash -c 'cd "$(dirname "%k")/.." && ./linux/daru.sh menu'
+Terminal=true
+Icon=applications-games
+Categories=Game;

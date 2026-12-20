@@ -1,0 +1,73 @@
+name: Daru Release Build (Windows + Linux)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Build Daru v1.0.0 (Windows larp.exe + DaruLauncher.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run targeted tests (mouse + settings)
+        run: |
+          cargo test -p larp-hle --lib output_size_parses_exact_and_shorthand_presets
+          cargo test -p larp-hle --lib direct_camera_defaults_on_with_stick_opt_out
+
+      - name: Build custom larp.exe (release)
+        run: cargo build --release -p larp
+
+      - name: Build DaruLauncher.exe
+        shell: pwsh
+        run: ./launcher/build-gui.ps1
+
+      - name: Stage Windows release bundle
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/win/bin | Out-Null
+          Copy-Item DaruLauncher.exe dist/win/
+          Copy-Item target/release/larp.exe dist/win/bin/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daru-windows
+          path: dist/win/
+
+  package-linux:
+    name: Package Daru Linux Runner (Proton / Wine)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate linux/ scripts (LF + bash -n)
+        run: |
+          for f in linux/*.sh linux/*.desktop; do
+            [ -f "$f" ] || continue
+            ! LC_ALL=C grep -q $'\r' "$f"
+          done
+          bash -n linux/daru.sh
+
+      - name: Package Linux bundle
+        run: |
+          mkdir -p dist/daru-linux/linux
+          cp linux/daru.sh linux/daru.desktop linux/README-LINUX.md dist/daru-linux/linux/
+          chmod +x dist/daru-linux/linux/daru.sh
+          tar -czf dist/daru-linux.tar.gz -C dist daru-linux
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daru-linux
+          path: dist/daru-linux.tar.gz
