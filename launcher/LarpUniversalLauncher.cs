@@ -2090,7 +2090,7 @@ namespace DaruLauncher
             AddRow(flp, "Drive Space (Cache)", "Free space on Daru's drive for rolling streaming cache (>= 10 GB recommended).", diskBox);
             AddRow(flp, "Import Saves (AMER / VODKA)", "Copy saves from AMER, VODKA, or larp folder (auto-backups current saves). Click Guide for paths.", savesBox);
             AddRow(flp, "Shader Cache", "Clear Daru's compiled shader cache if needed (keeps saves & settings). Always compile shaders fresh here.", cacheBox);
-            AddRow(flp, "Daru Updates", "Local Daru Launcher build (upstream AMER auto-overwrite disabled).", updateBox);
+            AddRow(flp, "Daru Updates", "Check devadobe11-pixel/daru-launcher releases for updates (keeps saves & settings).", updateBox);
 
             _pageSetup.Controls.Add(listCard);
             _pageSetup.Controls.Add(MakeSpacer(S(14)));
@@ -4989,18 +4989,92 @@ namespace DaruLauncher
             CheckForUpdatesAsync(true);
         }
 
+        private const string DaruRepo = "devadobe11-pixel/daru-launcher";
+        private const string DaruReleasesUrl = "https://github.com/devadobe11-pixel/daru-launcher/releases";
+        private bool _checkingUpdate;
+
+        private static bool IsNewerVersion(string tag, string current)
+        {
+            string a = (tag ?? "").Trim().TrimStart('v', 'V').Split('-')[0];
+            string b = (current ?? "").Trim().TrimStart('v', 'V').Split('-')[0];
+            Version va, vb;
+            return Version.TryParse(a, out va) && Version.TryParse(b, out vb) && va > vb;
+        }
+
         private void CheckForUpdatesAsync(bool interactive)
         {
-            // Local fork: do not pull upstream AMER releases over DaruLauncher.exe.
-            if (_lblAdvUpdateVal != null) _lblAdvUpdateVal.Text = "Local Daru build (v" + AppVersion + ")";
-            if (interactive)
+            if (_checkingUpdate) return;
+            _checkingUpdate = true;
+            if (interactive && _lblAdvUpdateVal != null) _lblAdvUpdateVal.Text = "Checking...";
+            Thread t = new Thread(() =>
             {
-                MessageBox.Show(
-                    "Daru Launcher is a local custom build (v" + AppVersion + ").\nUpstream AMER auto-update is disabled so your Bloodborne x GTA 6 theme, 4/6 GB presets, and mouse fixes are never overwritten.",
-                    "Daru Launcher — Updates",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
-            }
+                string tag = null, url = null, err = null;
+                try
+                {
+                    ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                    HttpWebRequest req = (HttpWebRequest)WebRequest.Create("https://api.github.com/repos/" + DaruRepo + "/releases/latest");
+                    req.UserAgent = "DaruLauncher/" + AppVersion;
+                    req.Accept = "application/vnd.github+json";
+                    req.Timeout = 8000;
+                    req.ReadWriteTimeout = 8000;
+                    using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+                    using (StreamReader sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
+                    {
+                        string json = sr.ReadToEnd();
+                        Match mt = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
+                        Match mu = Regex.Match(json, "\"html_url\"\\s*:\\s*\"(https://github\\.com/[^\"]+)\"");
+                        if (mt.Success) tag = mt.Groups[1].Value.Trim();
+                        if (mu.Success && mu.Groups[1].Value.StartsWith("https://github.com/" + DaruRepo + "/", StringComparison.OrdinalIgnoreCase))
+                            url = mu.Groups[1].Value;
+                    }
+                }
+                catch (WebException wex)
+                {
+                    HttpWebResponse hr = wex.Response as HttpWebResponse;
+                    if (hr != null && hr.StatusCode == HttpStatusCode.NotFound) tag = null;
+                    else err = wex.Message;
+                }
+                catch (Exception ex) { err = ex.Message; }
+
+                if (!IsHandleCreated || IsDisposed) { _checkingUpdate = false; return; }
+                try
+                {
+                    BeginInvoke(new Action(() =>
+                    {
+                        _checkingUpdate = false;
+                        bool hasUpdate = !string.IsNullOrEmpty(tag) && IsNewerVersion(tag, AppVersion);
+                        if (hasUpdate)
+                        {
+                            string targetUrl = string.IsNullOrEmpty(url) ? DaruReleasesUrl : url;
+                            if (_lblAdvUpdateVal != null) _lblAdvUpdateVal.Text = tag + " available";
+                            if (_btnCheckUpdate != null) _btnCheckUpdate.Text = "Update " + tag;
+                            if (interactive)
+                            {
+                                DialogResult dr = MessageBox.Show(
+                                    "New Daru Launcher release available: " + tag + " (you have v" + AppVersion + ").\n\nOpen the GitHub release page to download it?",
+                                    "Daru Launcher \u2014 Update Available",
+                                    MessageBoxButtons.YesNo,
+                                    MessageBoxIcon.Information);
+                                if (dr == DialogResult.Yes) { try { Process.Start(targetUrl); } catch { } }
+                            }
+                        }
+                        else if (err != null)
+                        {
+                            if (_lblAdvUpdateVal != null) _lblAdvUpdateVal.Text = "v" + AppVersion + " (offline)";
+                            if (interactive)
+                                MessageBox.Show("Could not check Daru Launcher releases:\n" + err, "Daru Launcher \u2014 Updates", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        }
+                        else
+                        {
+                            if (_lblAdvUpdateVal != null) _lblAdvUpdateVal.Text = "v" + AppVersion + " (latest)";
+                            if (interactive)
+                                MessageBox.Show("You're up to date on Daru Launcher v" + AppVersion + ".", "Daru Launcher \u2014 Updates", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        }
+                    }));
+                }
+                catch { _checkingUpdate = false; }
+            }) { IsBackground = true };
+            t.Start();
         }
 
         private void StartRuntimeDownload(bool dlssCore, bool dlssFg, bool fsr, bool xess = false, bool mfgUnlocker = false)
