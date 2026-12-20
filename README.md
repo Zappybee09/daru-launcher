@@ -2,6 +2,8 @@
 
 A focused fork of [AMER](https://github.com/MorizBrasco/amer) tuned specifically for **4 GB & 6 GB VRAM GPUs** — Bloodborne × GTA 6 Vice City theme, one-click presets, mouse/resolution fixes, and a Linux Proton/Wine runner.
 
+**Discord:** [Join the Devuz Community](https://discord.gg/YgZBDUe8v6) · **Latest Release:** [v1.0.0](https://github.com/devadobe11-pixel/daru-launcher/releases/latest)
+
 ## Highlights
 - **One-click `4 GB` & `6 GB` VRAM presets** — tuned flicker-free settings (`1280×720`, Series S, DLSS Preset `K`, XeSS FG `2x`, Reflex `boost`, GI `medium`, `LARP_TIER_A_TUNE=1`) applied automatically to both launcher config and `settings.ini`.
 - **Quick Start Guide popup** on first launch with a **"Don't show this guide again"** checkbox.
