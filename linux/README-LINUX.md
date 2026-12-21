@@ -1,13 +1,20 @@
-# Daru Launcher v1.0.0 — Linux (Proton / Wine)
+# Daru Launcher v1.0.1 — Linux (Proton / Wine)
 
+- **How `daru-linux.tar.gz` works:** Extract `daru-linux.tar.gz` into the same folder where you extracted `DaruLauncher-v1.0.1-Win64.zip`'s `bin/` directory (`bin/larp.exe`, `bin/legacy/larp-legacy.exe`, etc.).
 - **AMER shader cache import is intentionally excluded on Linux** because AMER is Windows-only. Use `./linux/daru.sh preload` once to build native Linux/Proton driver shaders cleanly.
 - **Quick Start:**
   ```bash
   chmod +x linux/daru.sh
   ./linux/daru.sh set-game "/path/to/game"
-  ./linux/daru.sh preset 4gb   # or: 6gb
+  ./linux/daru.sh preset 4gb   # or: 6gb, 8gb
   ./linux/daru.sh preload
   ./linux/daru.sh play
+  ```
+- **Optional GTX Cards Mode (`bin/legacy/larp-legacy.exe` + `meshemu`):**
+  Default always runs `bin/larp.exe`. If you own a GTX 16xx / 10xx card:
+  ```bash
+  ./linux/daru.sh gtx 1650 4gb   # or: 1650s / 1660 / 1050 / 1060 / 1070 / 1080 + 4gb|6gb|8gb
+  ./linux/daru.sh gtx off        # switch back to default bin/larp.exe
   ```
 - **Mouse Fix (AMER #56 / #50):**
   ```bash
