@@ -251,8 +251,7 @@ namespace DaruLauncher
             {
                 get
                 {
-                    if (IsLegacyNoMesh) return "Legacy (GTX 10xx)";
-                    if (IsGtx16) return "No-RT (GTX 16xx)";
+                    // Default Auto always uses original bin\larp.exe; GTX Mode (bin\legacy\larp-legacy.exe) is strictly opt-in.
                     return "Standard (RTX / RX 6000+)";
                 }
             }
@@ -271,9 +270,23 @@ namespace DaruLauncher
             }
         }
 
+        private static int GpuAdapterScore(uint vendorId, string name)
+        {
+            if (string.IsNullOrEmpty(name)) return 0;
+            bool isIntegrated = (vendorId == 0x8086 && !Regex.IsMatch(name, @"\bArc\b", RegexOptions.IgnoreCase))
+                || (vendorId == 0x1002 && Regex.IsMatch(name, @"Radeon\s*\(TM\)\s*Graphics|\bVega\b|\bAPU\b", RegexOptions.IgnoreCase) && !Regex.IsMatch(name, @"\bRX\b", RegexOptions.IgnoreCase));
+            if (isIntegrated) return 0;
+            // Prefer RTX / RDNA2+ discrete GPUs over older/iGPU adapters (e.g. 4 GB RTX 3050 vs 4 GB UMA iGPU).
+            if ((vendorId == 0x10DE && Regex.IsMatch(name, @"\bRTX\b", RegexOptions.IgnoreCase))
+                || (vendorId == 0x1002 && Regex.IsMatch(name, @"\bRX\s*(?:6|7|8|9)\d{3}\b", RegexOptions.IgnoreCase)))
+                return 2;
+            return 1;
+        }
+
         public static GpuInfo DetectPrimaryGpu()
         {
             GpuInfo best = new GpuInfo();
+            int bestScore = -1;
             Guid iidFactory1 = new Guid("770aae78-f26f-4dba-a829-253c83d1b387");
             IntPtr factory = IntPtr.Zero;
             try
@@ -292,12 +305,16 @@ namespace DaruLauncher
                         DXGI_ADAPTER_DESC1 desc;
                         if (getDesc(adapter, out desc) == 0 && (desc.Flags & 2) == 0)
                         {
+                            string descName = (desc.Description ?? "GPU").Trim();
                             ulong vram = desc.DedicatedVideoMemory.ToUInt64();
-                            if (vram > best.VramBytes || (best.VramBytes == 0 && !string.IsNullOrEmpty(desc.Description)))
+                            int score = GpuAdapterScore(desc.VendorId, descName);
+                            bool better = bestScore < 0 || score > bestScore || (score == bestScore && vram > best.VramBytes);
+                            if (better && (!string.IsNullOrEmpty(descName) || best.VramBytes == 0))
                             {
-                                best.Name = (desc.Description ?? "GPU").Trim();
+                                best.Name = descName.Length > 0 ? descName : "GPU";
                                 best.VendorId = desc.VendorId;
                                 best.VramBytes = vram;
+                                bestScore = score;
                             }
                         }
                     }
@@ -550,6 +567,9 @@ namespace DaruLauncher
         public bool DualSense = false;
         public bool Trainer = false;
         public bool HideWelcomeGuide = false;
+        public bool GtxMode = false;
+        public string GtxCard = "GTX 1650";
+        public string GtxVram = "4 GB";
 
         public static string NormalizeVramMode(string v)
         {
@@ -595,6 +615,7 @@ namespace DaruLauncher
             LauncherConfig c = CreateAutoDefault(gpu, nativeRes);
             if (!File.Exists(path)) return c;
             bool hasVramMode = false;
+            bool hasGtxMode = false;
             try
             {
                 foreach (string raw in File.ReadAllLines(path, Encoding.UTF8))
@@ -645,12 +666,17 @@ namespace DaruLauncher
                         case "dualsense": c.DualSense = b; break;
                         case "trainer": c.Trainer = b; break;
                         case "hide_welcome_guide": c.HideWelcomeGuide = b; break;
+                        case "gtx_mode": c.GtxMode = b; hasGtxMode = true; break;
+                        case "gtx_card": if (!string.IsNullOrEmpty(v)) c.GtxCard = v; break;
+                        case "gtx_vram": if (v == "4 GB" || v == "6 GB" || v == "8 GB+") c.GtxVram = v; break;
                     }
                 }
                 if (!hasVramMode)
                 {
                     c.VramMode = c.Optimize4GbVram ? "4 GB" : (c.Optimize6GbVram ? "6 GB" : (gpu.IsLowVram ? "Auto" : "Off"));
                 }
+                if (!hasGtxMode && (c.GpuMode.StartsWith("No-RT", StringComparison.OrdinalIgnoreCase) || c.GpuMode.StartsWith("Legacy", StringComparison.OrdinalIgnoreCase)))
+                    c.GpuMode = "Auto";
             }
             catch { }
             return c;
@@ -694,6 +720,9 @@ namespace DaruLauncher
             sb.AppendLine("dualsense = " + (DualSense ? "1" : "0"));
             sb.AppendLine("trainer = " + (Trainer ? "1" : "0"));
             sb.AppendLine("hide_welcome_guide = " + (HideWelcomeGuide ? "1" : "0"));
+            sb.AppendLine("gtx_mode = " + (GtxMode ? "1" : "0"));
+            sb.AppendLine("gtx_card = " + GtxCard);
+            sb.AppendLine("gtx_vram = " + GtxVram);
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
         }
 
@@ -1124,6 +1153,14 @@ namespace DaruLauncher
                     g.FillEllipse(b, cx - s * 0.45f - r, cy - s * 0.42f - r, r * 2, r * 2);
                     g.FillEllipse(b, cx + s * 0.38f - r, cy + s * 0.42f - r, r * 2, r * 2);
                 }
+                else if (Glyph == "gtx")
+                {
+                    // Compact GPU card outline with dual fan rings.
+                    g.DrawRectangle(p, cx - s, cy - s * 0.65f, s * 2f, s * 1.3f);
+                    float r = 2.1f * Dpi;
+                    g.DrawEllipse(p, cx - s * 0.45f - r, cy - r, r * 2f, r * 2f);
+                    g.DrawEllipse(p, cx + s * 0.45f - r, cy - r, r * 2f, r * 2f);
+                }
                 else
                 {
                     g.DrawRectangle(p, cx - s, cy - s * 0.78f, s * 2f, s * 1.56f);
@@ -1465,7 +1502,7 @@ namespace DaruLauncher
     // ========================================================================
     class LauncherForm : Form
     {
-        private const string AppVersion = "1.0.0";
+        private const string AppVersion = "1.0.1";
         private readonly string _larpRoot, _configPath;
         private readonly NativeApi.GpuInfo _gpu;
         private readonly Size _nativeRes;
@@ -1507,11 +1544,11 @@ namespace DaruLauncher
         // Top Bar & Bottom Status Bar (Opsi B: Top-Nav + 2-Column Bento Deck, zero sidebar)
         private Panel _topBar, _bottomBar, _contentHost, _brandLogoPanel;
         private Label _lblBrandMain, _lblVersionCaption;
-        private NavButton _navPlay, _navSetup, _navSettings, _navLogs;
+        private NavButton _navPlay, _navSetup, _navSettings, _navLogs, _navGtx;
         private AccentButton _btnThemeToggle, _btnCheckUpdate;
 
         // Pages
-        private Panel _pagePlay, _pageSetup, _pageSettings, _pageLogs;
+        private Panel _pagePlay, _pageSetup, _pageSettings, _pageLogs, _pageGtx;
 
         // Play Page
         private CardPanel _cardHero;
@@ -1524,10 +1561,43 @@ namespace DaruLauncher
         private ModernDropdown _qRes, _qScale;
         private SegmentedControl _qFps, _qConsole, _qUpscaler, _qFg, _qTex;
         private ModernDropdown _qFgBackend;
-        private ToggleSwitch _qOpt4Gb, _qOpt6Gb, _qRt;
+        private ToggleSwitch _qOpt4Gb, _qOpt6Gb, _qGtxMode, _qRt;
         private ModernDropdown _qGpuMode, _ddGpuMode;
         private Label _lblGpuTileDesc, _lblResRtDesc, _lblRtStatus;
         private Label _lbl6GbStatus;
+
+        // GTX Cards Page (Optional legacy/No-RT page below Logs)
+        private ToggleSwitch _tgGtxEnable;
+        private SegmentedControl _segGtxVram;
+        private Label _lblGtxRuntimeStatus, _lblGtxApplySummary;
+        private readonly Dictionary<string, AccentButton> _gtxCardButtons = new Dictionary<string, AccentButton>(StringComparer.OrdinalIgnoreCase);
+
+        private struct GtxCardSpec
+        {
+            public readonly string Name, DefaultVram, ModeNote;
+            public readonly bool RequiresMeshEmu;
+            public GtxCardSpec(string name, string defaultVram, bool requiresMeshEmu, string modeNote)
+            { Name = name; DefaultVram = defaultVram; RequiresMeshEmu = requiresMeshEmu; ModeNote = modeNote; }
+        }
+
+        private static readonly GtxCardSpec[] GtxCardCatalog = new[]
+        {
+            new GtxCardSpec("GTX 1650", "4 GB", false, "No-RT (Turing, no meshemu)"),
+            new GtxCardSpec("GTX 1650 Super", "4 GB", false, "No-RT (Turing, no meshemu)"),
+            new GtxCardSpec("GTX 1660 / Super / Ti", "6 GB", false, "No-RT (Turing, no meshemu)"),
+            new GtxCardSpec("GTX 1050 / 1050 Ti", "4 GB", true, "Legacy + meshemu (Pascal)"),
+            new GtxCardSpec("GTX 1060 3 GB", "4 GB", true, "Legacy + meshemu (Pascal)"),
+            new GtxCardSpec("GTX 1060 6 GB", "6 GB", true, "Legacy + meshemu (Pascal)"),
+            new GtxCardSpec("GTX 1070 / 1070 Ti", "8 GB+", true, "Legacy + meshemu (Pascal)"),
+            new GtxCardSpec("GTX 1080 / 1080 Ti", "8 GB+", true, "Legacy + meshemu (Pascal)")
+        };
+
+        private static GtxCardSpec FindGtxCard(string name)
+        {
+            foreach (GtxCardSpec s in GtxCardCatalog)
+                if (string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)) return s;
+            return GtxCardCatalog[0];
+        }
 
         // PC Setup Page
         private Label _lblSetupSummary, _lblGpuPrefVal, _lblSavesVal, _lblCacheVal;
@@ -1682,11 +1752,13 @@ namespace DaruLauncher
             _navSetup = new NavButton("setup", "Setup", _dpi, 168) { Location = P(10, 222) };
             _navSettings = new NavButton("settings", "Settings", _dpi, 168) { Location = P(10, 266) };
             _navLogs = new NavButton("logs", "Logs", _dpi, 168) { Location = P(10, 310) };
+            _navGtx = new NavButton("gtx", "GTX Cards", _dpi, 168) { Location = P(10, 354) };
 
             _navPlay.Click += (s, e) => SwitchPage("Play");
             _navSetup.Click += (s, e) => { RefreshReadiness(); SwitchPage("Setup"); };
             _navSettings.Click += (s, e) => SwitchPage("Settings");
             _navLogs.Click += (s, e) => SwitchPage("Logs");
+            _navGtx.Click += (s, e) => { RefreshGtxPageUi(); SwitchPage("Gtx"); };
 
             _btnCheckUpdate = new AccentButton("Check Update") { Location = P(14, 560), Size = Z(160, 30) };
             _btnCheckUpdate.Click += (s, e) => OnCheckUpdateClicked();
@@ -1699,10 +1771,10 @@ namespace DaruLauncher
                 ApplyTheme();
             };
 
-            _topBar.Controls.AddRange(new Control[] { _brandLogoPanel, _lblBrandMain, _lblVersionCaption, _navPlay, _navSetup, _navSettings, _navLogs, _btnCheckUpdate, _btnThemeToggle });
+            _topBar.Controls.AddRange(new Control[] { _brandLogoPanel, _lblBrandMain, _lblVersionCaption, _navPlay, _navSetup, _navSettings, _navLogs, _navGtx, _btnCheckUpdate, _btnThemeToggle });
             _topBar.Resize += (s, e) =>
             {
-                _btnThemeToggle.Top = Math.Max(S(380), _topBar.ClientSize.Height - _btnThemeToggle.Height - S(16));
+                _btnThemeToggle.Top = Math.Max(S(410), _topBar.ClientSize.Height - _btnThemeToggle.Height - S(16));
                 _btnCheckUpdate.Top = _btnThemeToggle.Top - _btnCheckUpdate.Height - S(8);
             };
 
@@ -1723,8 +1795,9 @@ namespace DaruLauncher
             BuildSetupPage();
             BuildSettingsPage();
             BuildLogsPage();
+            BuildGtxPage();
 
-            _contentHost.Controls.AddRange(new Control[] { _pagePlay, _pageSetup, _pageSettings, _pageLogs });
+            _contentHost.Controls.AddRange(new Control[] { _pagePlay, _pageSetup, _pageSettings, _pageLogs, _pageGtx });
             Controls.Add(_contentHost);
             Controls.Add(_bottomBar);
             Controls.Add(_topBar);
@@ -1824,6 +1897,7 @@ namespace DaruLauncher
             _qTex = new SegmentedControl(new[] { "full", "1 level down", "2 levels down" }, _dpi);
             _qOpt4Gb = new ToggleSwitch(_dpi);
             _qOpt6Gb = new ToggleSwitch(_dpi);
+            _qGtxMode = new ToggleSwitch(_dpi);
             _qFgBackend = new ModernDropdown(new[] { "Auto", "dlss", "dlss-mfg", "mvfg", "fsr", "xess", "ditto" }, _dpi, 112);
 
             Panel fpsConsoleBox = new Panel { Size = new Size(_qFps.Width + _qConsole.Width + S(8), _qFps.Height), BackColor = Color.Transparent };
@@ -1852,28 +1926,34 @@ namespace DaruLauncher
             resRtBox.Controls.AddRange(new Control[] { _qRes, lblRtCompact, _qRt, _lblRtStatus });
 
             Label d2, d3, d5;
-            _qGpuMode = new ModernDropdown(new[] { "Auto", "Standard (RTX / RX 6000+)", "No-RT (GTX 16xx)", "Legacy (GTX 10xx)" }, _dpi, 126) { Pal = _pal, Top = S(1) };
+            _qGpuMode = new ModernDropdown(new[] { "Auto", "Standard (RTX / RX 6000+)", "No-RT (GTX 16xx)", "Legacy (GTX 10xx)" }, _dpi, 114) { Pal = _pal, Top = S(1) };
             _qGpuMode.SelectedChanged += (s, e) => { if (!_loadingUi) ApplyGpuModeChange(_qGpuMode.SelectedValue, true); };
-            Panel gpuOptBox = new Panel { Size = Z(396, 32), BackColor = Color.Transparent };
-            Label lbl4GbCompact = new Label { Text = "4GB", UseMnemonic = false, AutoSize = false, Size = Z(36, 30), Location = P(128, 1), TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI", 8.6f, FontStyle.Bold) };
+            Panel gpuOptBox = new Panel { Size = Z(474, 32), BackColor = Color.Transparent };
+            Label lbl4GbCompact = new Label { Text = "4GB", UseMnemonic = false, AutoSize = false, Size = Z(32, 30), Location = P(118, 1), TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI", 8.6f, FontStyle.Bold) };
             _titleLabels.Add(lbl4GbCompact);
-            _qOpt4Gb.Left = S(167);
+            _qOpt4Gb.Left = S(152);
             _qOpt4Gb.Top = S(4);
-            Label lbl6GbCompact = new Label { Text = "6GB", UseMnemonic = false, AutoSize = false, Size = Z(36, 30), Location = P(216, 1), TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI", 8.6f, FontStyle.Bold) };
+            Label lbl6GbCompact = new Label { Text = "6GB", UseMnemonic = false, AutoSize = false, Size = Z(32, 30), Location = P(198, 1), TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI", 8.6f, FontStyle.Bold) };
             _titleLabels.Add(lbl6GbCompact);
-            _qOpt6Gb.Left = S(255);
+            _qOpt6Gb.Left = S(232);
             _qOpt6Gb.Top = S(4);
-            _lbl6GbStatus = new Label { Text = Get6GbShortStatus(), UseMnemonic = false, AutoSize = false, Size = Z(92, 32), Location = P(304, 0), TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.0f, FontStyle.Bold), AutoEllipsis = true };
+            Label lblGtxCompact = new Label { Text = "GTX", UseMnemonic = false, AutoSize = false, Size = Z(30, 30), Location = P(278, 1), TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI", 8.6f, FontStyle.Bold) };
+            _titleLabels.Add(lblGtxCompact);
+            _qGtxMode.Left = S(310);
+            _qGtxMode.Top = S(4);
+            _lbl6GbStatus = new Label { Text = Get6GbShortStatus(), UseMnemonic = false, AutoSize = false, Size = Z(110, 32), Location = P(362, 0), TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.0f, FontStyle.Bold), AutoEllipsis = true };
             _titleLabels.Add(_lbl6GbStatus);
             gpuOptBox.Controls.Add(_qGpuMode);
             gpuOptBox.Controls.Add(lbl4GbCompact);
             gpuOptBox.Controls.Add(_qOpt4Gb);
             gpuOptBox.Controls.Add(lbl6GbCompact);
             gpuOptBox.Controls.Add(_qOpt6Gb);
+            gpuOptBox.Controls.Add(lblGtxCompact);
+            gpuOptBox.Controls.Add(_qGtxMode);
             gpuOptBox.Controls.Add(_lbl6GbStatus);
 
             // DockStyle.Top stacks bottom-to-top, so add rows in reverse order.
-            rowsContainer.Controls.Add(MakeStudioRow("GPU Mode & VRAM (4 / 6 GB)", GetGpuModeSummaryDesc(), gpuOptBox, out _lblGpuTileDesc));
+            rowsContainer.Controls.Add(MakeStudioRow("GPU Mode, VRAM (4 / 6 GB) & GTX", GetGpuModeSummaryDesc(), gpuOptBox, out _lblGpuTileDesc));
             rowsContainer.Controls.Add(MakeStudioRow("Texture Detail", "1 level down on 4 GB \u00B7 full on 6 GB", _qTex, out d5));
             rowsContainer.Controls.Add(MakeStudioRow("Frame Generation", GetFgSummaryDesc(), fgBox, out _lblFgTileDesc));
             rowsContainer.Controls.Add(MakeStudioRow("Upscaler & Render Scale", "0.50 Performance \u00B7 0.58 Balanced \u00B7 0.667 Quality", upBox, out d3));
@@ -1934,6 +2014,7 @@ namespace DaruLauncher
             };
             _qOpt4Gb.CheckedChanged += (s, e) => { if (!_loadingUi) ApplyVramToggle("4 GB", _qOpt4Gb.Checked); };
             _qOpt6Gb.CheckedChanged += (s, e) => { if (!_loadingUi) ApplyVramToggle("6 GB", _qOpt6Gb.Checked); };
+            _qGtxMode.CheckedChanged += (s, e) => { if (!_loadingUi) ApplyGtxToggle(_qGtxMode.Checked); };
             _qRt.CheckedChanged += (s, e) => { if (!_loadingUi) ApplyRayTracingToggle(_qRt.Checked); };
 
             // Compact One-Click VRAM Presets & Cache Shortcut Strip (Reflex lives in Setup & Settings)
@@ -2180,7 +2261,7 @@ namespace DaruLauncher
             _tgTrainer = new ToggleSwitch(_dpi);
             _tgStrictAlias = new ToggleSwitch(_dpi);
 
-            AddRow(flp, "GPU Mode", "Auto picks Standard (RTX/RX 6000+), No-RT (GTX 16xx), or Legacy (GTX 10xx + meshemu).", _ddGpuMode);
+            AddRow(flp, "GPU Mode", "Auto always uses default bin\\larp.exe. Pick No-RT / Legacy or use the GTX tab for larp-legacy.exe.", _ddGpuMode);
             AddRow(flp, "Ray Tracing", "ON: full DXR 1.1 ray tracing. OFF: No-RT mode (higher FPS, lighter lighting/reflection fidelity).", _tgRt);
             AddRow(flp, "Upscaler", "NVIDIA DLSS, AMD FSR, Intel XeSS, DittoSR, or Off.", _segUpscaler);
             AddRow(flp, "Render Scale", "0.50 Performance, 0.58 Balanced, 0.667 Quality, 1.00 Native.", _ddScale);
@@ -2473,6 +2554,99 @@ namespace DaruLauncher
         }
 
         // ====================================================================
+        // Page 4: GTX CARDS (Optional — selects bin\legacy\larp-legacy.exe)
+        // ====================================================================
+        private void BuildGtxPage()
+        {
+            _pageGtx = new Panel { Dock = DockStyle.Fill, Visible = false };
+
+            CardPanel hero = MakeCard(true, S(84));
+            hero.Dock = DockStyle.Top;
+            Label lblTitle = new Label { Text = "GTX Cards (Optional Legacy Runtime)", UseMnemonic = false, Location = P(20, 14), AutoSize = true, Font = new Font("Segoe UI", 13.0f, FontStyle.Bold) };
+            _titleLabels.Add(lblTitle);
+            _lblGtxRuntimeStatus = new Label { Text = "", UseMnemonic = false, Location = P(20, 46), Size = Z(620, 20), AutoEllipsis = true, Font = new Font("Segoe UI", 8.6f) };
+            _mutedLabels.Add(_lblGtxRuntimeStatus);
+
+            Label lblGtxSwitch = new Label { Text = "Use larp-legacy.exe", UseMnemonic = false, Size = Z(126, 26), Top = S(29), TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI", 8.8f, FontStyle.Bold) };
+            _titleLabels.Add(lblGtxSwitch);
+            _tgGtxEnable = new ToggleSwitch(_dpi) { Top = S(30) };
+            _tgGtxEnable.CheckedChanged += (s, e) => { if (!_loadingUi) ApplyGtxToggle(_tgGtxEnable.Checked); };
+            hero.Controls.AddRange(new Control[] { lblTitle, _lblGtxRuntimeStatus, lblGtxSwitch, _tgGtxEnable });
+            hero.Resize += (s, e) =>
+            {
+                _tgGtxEnable.Left = hero.ClientSize.Width - _tgGtxEnable.Width - S(20);
+                lblGtxSwitch.Left = _tgGtxEnable.Left - lblGtxSwitch.Width - S(8);
+                _lblGtxRuntimeStatus.Width = Math.Max(S(200), lblGtxSwitch.Left - S(30));
+            };
+
+            CardPanel body = MakeCard(false, S(420));
+            body.Dock = DockStyle.Fill;
+            body.Padding = new Padding(S(20), S(16), S(20), S(16));
+
+            Label lblStep1 = new Label { Text = "1. Click Your GTX Card", UseMnemonic = false, Dock = DockStyle.Top, Height = S(24), Font = new Font("Segoe UI", 10.2f, FontStyle.Bold) };
+            _titleLabels.Add(lblStep1);
+
+            FlowLayoutPanel cardGrid = new FlowLayoutPanel { Dock = DockStyle.Top, Height = S(108), FlowDirection = FlowDirection.LeftToRight, WrapContents = true, Padding = new Padding(0, S(6), 0, S(6)), BackColor = _pal.BgElevated };
+            foreach (GtxCardSpec spec in GtxCardCatalog)
+            {
+                GtxCardSpec cap = spec;
+                AccentButton btn = new AccentButton(cap.Name) { Size = Z(180, 34), Margin = new Padding(0, 0, S(8), S(8)) };
+                btn.Click += (s, e) =>
+                {
+                    _cfg.GtxCard = cap.Name;
+                    _cfg.GtxVram = cap.DefaultVram;
+                    _loadingUi = true;
+                    if (_segGtxVram != null) _segGtxVram.SelectedValue = _cfg.GtxVram;
+                    _loadingUi = false;
+                    RefreshGtxPageUi();
+                    SaveConfigSilent();
+                };
+                _gtxCardButtons[cap.Name] = btn;
+                cardGrid.Controls.Add(btn);
+            }
+
+            Label lblStep2 = new Label { Text = "2. Select Your Card VRAM", UseMnemonic = false, Dock = DockStyle.Top, Height = S(28), Font = new Font("Segoe UI", 10.2f, FontStyle.Bold) };
+            _titleLabels.Add(lblStep2);
+
+            Panel vramRow = new Panel { Dock = DockStyle.Top, Height = S(44), BackColor = _pal.BgElevated };
+            _segGtxVram = new SegmentedControl(new[] { "4 GB", "6 GB", "8 GB+" }, _dpi) { Location = P(0, 4) };
+            _segGtxVram.SelectedChanged += (s, e) =>
+            {
+                if (_loadingUi) return;
+                _cfg.GtxVram = _segGtxVram.SelectedValue;
+                RefreshGtxPageUi();
+                SaveConfigSilent();
+            };
+            vramRow.Controls.Add(_segGtxVram);
+
+            Label lblStep3 = new Label { Text = "3. What Will Be Applied", UseMnemonic = false, Dock = DockStyle.Top, Height = S(28), Font = new Font("Segoe UI", 10.2f, FontStyle.Bold) };
+            _titleLabels.Add(lblStep3);
+
+            _lblGtxApplySummary = new Label { Text = "", UseMnemonic = false, Dock = DockStyle.Top, Height = S(58), Font = new Font("Segoe UI", 8.8f) };
+            _mutedLabels.Add(_lblGtxApplySummary);
+
+            Panel actionRow = new Panel { Dock = DockStyle.Top, Height = S(48), BackColor = _pal.BgElevated };
+            AccentButton btnApplyGtx = new AccentButton("Apply GTX Settings & Use larp-legacy.exe", true) { Location = P(0, 8), Size = Z(286, 36) };
+            AccentButton btnRevertDefault = new AccentButton("Uncheck GTX (Use Default larp.exe)") { Location = P(296, 8), Size = Z(244, 36) };
+            btnApplyGtx.Click += (s, e) => ApplyGtxSettings(_cfg.GtxCard, _cfg.GtxVram, true);
+            btnRevertDefault.Click += (s, e) => ApplyGtxToggle(false);
+            actionRow.Controls.AddRange(new Control[] { btnApplyGtx, btnRevertDefault });
+
+            // DockStyle.Top stacks bottom-to-top.
+            body.Controls.Add(actionRow);
+            body.Controls.Add(_lblGtxApplySummary);
+            body.Controls.Add(lblStep3);
+            body.Controls.Add(vramRow);
+            body.Controls.Add(lblStep2);
+            body.Controls.Add(cardGrid);
+            body.Controls.Add(lblStep1);
+
+            _pageGtx.Controls.Add(body);
+            _pageGtx.Controls.Add(MakeSpacer(S(10)));
+            _pageGtx.Controls.Add(hero);
+        }
+
+        // ====================================================================
         // Helpers, Theme & Sync
         // ====================================================================
         private CardPanel MakeCard(bool topAccentBar, int height) { return new CardPanel { Width = S(700), Height = height, TopAccentBar = topAccentBar, Pal = _pal }; }
@@ -2508,12 +2682,15 @@ namespace DaruLauncher
             _pageSetup.Visible = name == "Setup";
             _pageSettings.Visible = name == "Settings";
             _pageLogs.Visible = name == "Logs";
+            _pageGtx.Visible = name == "Gtx";
             _navPlay.Active = name == "Play";
             _navSetup.Active = name == "Setup";
             _navSettings.Active = name == "Settings";
             _navLogs.Active = name == "Logs";
-            _navPlay.Invalidate(); _navSetup.Invalidate(); _navSettings.Invalidate(); _navLogs.Invalidate();
+            _navGtx.Active = name == "Gtx";
+            _navPlay.Invalidate(); _navSetup.Invalidate(); _navSettings.Invalidate(); _navLogs.Invalidate(); _navGtx.Invalidate();
             if (name == "Settings") SwitchSettingsSub("up");
+            if (name == "Gtx") RefreshGtxPageUi();
         }
 
         private void SwitchSettingsSub(string sub)
@@ -2535,7 +2712,7 @@ namespace DaruLauncher
             _topBar.BackColor = _pal.BgElevated;
             _bottomBar.BackColor = _pal.BgElevated;
             _contentHost.BackColor = _pal.Bg;
-            _pagePlay.BackColor = _pal.Bg; _pageSetup.BackColor = _pal.Bg; _pageSettings.BackColor = _pal.Bg; _pageLogs.BackColor = _pal.Bg;
+            _pagePlay.BackColor = _pal.Bg; _pageSetup.BackColor = _pal.Bg; _pageSettings.BackColor = _pal.Bg; _pageLogs.BackColor = _pal.Bg; _pageGtx.BackColor = _pal.Bg;
             if (_bentoGrid != null) _bentoGrid.BackColor = _pal.Bg;
             _btnThemeToggle.Text = _pal.IsDark ? "Theme: Dark" : "Theme: Light";
             NativeApi.SetTitleBarTheme(Handle, _pal.IsDark);
@@ -2639,41 +2816,46 @@ namespace DaruLauncher
             return string.Equals(_cfg.FrameGenerator, "dlss-mfg", StringComparison.OrdinalIgnoreCase);
         }
 
+        private bool UseLegacyBinary()
+        {
+            return _cfg.GtxMode;
+        }
+
         private string RawBaseGpuMode()
         {
-            string v = string.IsNullOrEmpty(_cfg.GpuMode) ? "Auto" : _cfg.GpuMode;
-            if (string.Equals(v, "Auto", StringComparison.OrdinalIgnoreCase)) v = _gpu.RecommendedGpuMode;
-            if (v.StartsWith("Legacy", StringComparison.OrdinalIgnoreCase)) return "Legacy";
-            if (v.StartsWith("No-RT", StringComparison.OrdinalIgnoreCase)) return "No-RT";
-            return "Standard";
+            if (!_cfg.GtxMode)
+            {
+                string v = string.IsNullOrEmpty(_cfg.GpuMode) ? "Auto" : _cfg.GpuMode;
+                if (v.StartsWith("Legacy", StringComparison.OrdinalIgnoreCase)) return "Legacy";
+                if (v.StartsWith("No-RT", StringComparison.OrdinalIgnoreCase)) return "No-RT";
+                return "Standard";
+            }
+            return FindGtxCard(_cfg.GtxCard).RequiresMeshEmu ? "Legacy" : "No-RT";
         }
 
         private string EffectiveGpuMode()
         {
-            string baseMode = RawBaseGpuMode();
-            if (baseMode == "Standard" && !_cfg.RayTracing) return "No-RT";
-            return baseMode;
+            if (!UseLegacyBinary()) return "Standard";
+            return RawBaseGpuMode();
         }
 
         private bool IsEffectiveRtOn()
         {
-            return EffectiveGpuMode() == "Standard";
+            return !UseLegacyBinary() && _cfg.RayTracing;
         }
 
         private string GetRtSummaryDesc()
         {
             return IsEffectiveRtOn()
                 ? "Output size \u00B7 RT ON (Full DXR lighting)"
-                : "Output size \u00B7 RT OFF (Ambient stand-in, higher FPS)";
+                : "Output size \u00B7 RT OFF (No-RT mode)";
         }
 
         private string GetRtShortStatus()
         {
             if (IsEffectiveRtOn()) return "ON (Full RT)";
-            string baseMode = RawBaseGpuMode();
-            if (baseMode == "Legacy") return "OFF (Legacy)";
-            if (baseMode == "No-RT") return "OFF (No-RT)";
-            return "OFF (Ambient)";
+            if (!UseLegacyBinary()) return "OFF (larp.exe)";
+            return RawBaseGpuMode() == "Legacy" ? "OFF (Legacy)" : "OFF (GTX No-RT)";
         }
 
         private void SyncRtControls()
@@ -2687,13 +2869,11 @@ namespace DaruLauncher
 
         private string GetGpuModeSummaryDesc()
         {
-            string eff = EffectiveGpuMode();
-            string prefix = string.Equals(_cfg.GpuMode, "Auto", StringComparison.OrdinalIgnoreCase) ? "Auto \u2192 " : "";
             string opt = Get6GbSummary();
-            // 6 GB status first: the tile description is one line with ellipsis.
-            if (eff == "Legacy") return opt + " \u00B7 " + prefix + "meshemu + No-RT (GTX 10xx)";
-            if (eff == "No-RT") return opt + " \u00B7 " + prefix + (!_cfg.RayTracing && RawBaseGpuMode() == "Standard" ? "RT OFF (No-RT + Ambient)" : "No-RT + Ambient (GTX 16xx)");
-            return opt + " \u00B7 " + prefix + "Full RT + Mesh";
+            if (!UseLegacyBinary())
+                return opt + " \u00B7 Default bin\\larp.exe" + (_cfg.RayTracing ? " (Full RT)" : " (RT OFF)");
+            GtxCardSpec card = FindGtxCard(_cfg.GtxCard);
+            return opt + " \u00B7 GTX ON: " + card.Name + " -> larp-legacy.exe" + (card.RequiresMeshEmu ? " + meshemu" : "");
         }
 
         private static double ParseScale(string v)
@@ -2781,12 +2961,15 @@ namespace DaruLauncher
                     else
                     {
                         _cfg.RayTracing = true;
-                        if (RawBaseGpuMode() != "Standard")
+                        _cfg.GtxMode = false;
+                        if (RawBaseGpuMode() != "Standard" || _cfg.GpuMode.StartsWith("No-RT", StringComparison.OrdinalIgnoreCase) || _cfg.GpuMode.StartsWith("Legacy", StringComparison.OrdinalIgnoreCase))
                         {
                             _cfg.GpuMode = "Auto";
                             if (_qGpuMode != null) _qGpuMode.SelectedValue = _cfg.GpuMode;
                             if (_ddGpuMode != null) _ddGpuMode.SelectedValue = _cfg.GpuMode;
                         }
+                        if (_qGtxMode != null) _qGtxMode.Checked = false;
+                        if (_tgGtxEnable != null) _tgGtxEnable.Checked = false;
                     }
                 }
                 else
@@ -2795,6 +2978,7 @@ namespace DaruLauncher
                 }
                 SyncRtControls();
                 RefreshGpuTileDesc();
+                RefreshGtxPageUi();
             }
             finally { _loadingUi = false; }
             SaveConfigSilent();
@@ -2807,13 +2991,29 @@ namespace DaruLauncher
             try
             {
                 _cfg.GpuMode = string.IsNullOrEmpty(mode) ? "Auto" : mode;
-                if (fromUser && mode != null && mode.StartsWith("Standard", StringComparison.OrdinalIgnoreCase))
+                bool pickedGtx = _cfg.GpuMode.StartsWith("No-RT", StringComparison.OrdinalIgnoreCase)
+                    || _cfg.GpuMode.StartsWith("Legacy", StringComparison.OrdinalIgnoreCase);
+                _cfg.GtxMode = pickedGtx;
+                if (pickedGtx)
+                {
+                    _cfg.RayTracing = false;
+                    if (_cfg.GpuMode.StartsWith("Legacy", StringComparison.OrdinalIgnoreCase) && !FindGtxCard(_cfg.GtxCard).RequiresMeshEmu)
+                        _cfg.GtxCard = "GTX 1050 / 1050 Ti";
+                    else if (_cfg.GpuMode.StartsWith("No-RT", StringComparison.OrdinalIgnoreCase) && FindGtxCard(_cfg.GtxCard).RequiresMeshEmu)
+                        _cfg.GtxCard = "GTX 1650";
+                }
+                else if (fromUser && mode != null && mode.StartsWith("Standard", StringComparison.OrdinalIgnoreCase))
+                {
                     _cfg.RayTracing = true;
+                }
                 if (_qGpuMode != null) _qGpuMode.SelectedValue = _cfg.GpuMode;
                 if (_ddGpuMode != null) _ddGpuMode.SelectedValue = _cfg.GpuMode;
+                if (_qGtxMode != null) _qGtxMode.Checked = _cfg.GtxMode;
+                if (_tgGtxEnable != null) _tgGtxEnable.Checked = _cfg.GtxMode;
                 SyncRtControls();
                 RefreshGpuTileDesc();
-                if (fromUser && (_gpu.IsGtx16 || _gpu.IsLegacyNoMesh) && string.Equals(_cfg.Upscaler, "dlss", StringComparison.OrdinalIgnoreCase))
+                RefreshGtxPageUi();
+                if (fromUser && _cfg.GtxMode && string.Equals(_cfg.Upscaler, "dlss", StringComparison.OrdinalIgnoreCase))
                 {
                     _cfg.Upscaler = "fsr";
                     if (_qUpscaler != null) _qUpscaler.SelectedValue = "fsr";
@@ -2865,10 +3065,12 @@ namespace DaruLauncher
                 string effVramSync = EffectiveVramMode();
                 _qOpt4Gb.Checked = (effVramSync == "4 GB");
                 _qOpt6Gb.Checked = (effVramSync == "6 GB");
+                if (_qGtxMode != null) _qGtxMode.Checked = _cfg.GtxMode;
                 if (_qGpuMode != null) _qGpuMode.SelectedValue = _cfg.GpuMode;
                 if (_ddGpuMode != null) _ddGpuMode.SelectedValue = _cfg.GpuMode;
                 SyncRtControls();
                 RefreshGpuTileDesc();
+                RefreshGtxPageUi();
 
                 _segUpscaler.SelectedValue = _cfg.Upscaler;
                 _ddScale.SelectedValue = _cfg.UpscalerScale;
@@ -2904,6 +3106,7 @@ namespace DaruLauncher
 
         private void LoadIniRows()
         {
+            bool prevLoading = _loadingUi;
             _loadingUi = true;
             try
             {
@@ -2916,7 +3119,7 @@ namespace DaruLauncher
                 string texVal;
                 _qTex.SelectedValue = map.TryGetValue("texture_detail", out texVal) ? texVal : "full";
             }
-            finally { _loadingUi = false; }
+            finally { _loadingUi = prevLoading; }
         }
 
         private void ResetAllIniDefaults()
@@ -3011,10 +3214,10 @@ namespace DaruLauncher
             RefreshGpuTileDesc();
 
             string effMode = EffectiveGpuMode();
-            bool isLegacyBin = effMode != "Standard";
+            bool isLegacyBin = UseLegacyBinary();
             string larpExe = Path.Combine(_larpRoot, isLegacyBin ? @"bin\legacy\larp-legacy.exe" : @"bin\larp.exe");
             bool hasExe = File.Exists(larpExe);
-            bool hasMeshemu = effMode != "Legacy" || File.Exists(Path.Combine(_larpRoot, @"bin\legacy\meshemu\d3d12.dll"));
+            bool hasMeshemu = !isLegacyBin || effMode != "Legacy" || File.Exists(Path.Combine(_larpRoot, @"bin\legacy\meshemu\d3d12.dll"));
             bool hasGame = !string.IsNullOrEmpty(_gameDir) && File.Exists(Path.Combine(_gameDir, "game_scarlett_master.exe"));
             bool hasDlss = HasDlssCore();
             bool hasDlssFg = HasDlssFg();
@@ -3252,6 +3455,184 @@ namespace DaruLauncher
             StartRuntimeDownload(true, dr == DialogResult.Yes, false, false, dr == DialogResult.Yes && NeedsExternalMfg() && !HasExternalMfgDll());
         }
 
+        private void RefreshGtxPageUi()
+        {
+            if (_pageGtx == null) return;
+            GtxCardSpec spec = FindGtxCard(_cfg.GtxCard);
+            _cfg.GtxCard = spec.Name;
+            foreach (var kv in _gtxCardButtons)
+            {
+                bool sel = string.Equals(kv.Key, spec.Name, StringComparison.OrdinalIgnoreCase);
+                kv.Value.Primary = sel;
+                kv.Value.Invalidate();
+            }
+            bool prevLoad = _loadingUi;
+            _loadingUi = true;
+            try
+            {
+                if (_tgGtxEnable != null) _tgGtxEnable.Checked = _cfg.GtxMode;
+                if (_qGtxMode != null) _qGtxMode.Checked = _cfg.GtxMode;
+                if (_segGtxVram != null) _segGtxVram.SelectedValue = _cfg.GtxVram;
+            }
+            finally { _loadingUi = prevLoad; }
+            if (_lblGtxRuntimeStatus != null)
+            {
+                _lblGtxRuntimeStatus.Text = string.Format("Detected: {0}  |  Active Runtime: {1}",
+                    _gpu.Name,
+                    _cfg.GtxMode ? @"bin\legacy\larp-legacy.exe (GTX Mode ON)" : @"bin\larp.exe (Default)");
+            }
+            if (_lblGtxApplySummary != null)
+            {
+                string scaleTxt = _cfg.GtxVram == "4 GB" ? "0.58 (1280x720)" : (_cfg.GtxVram == "6 GB" ? "0.667 (1280x720)" : "0.667 (1600x900)");
+                string texTxt = _cfg.GtxVram == "4 GB" ? "texture_detail = 1 level down" : "texture_detail = full";
+                _lblGtxApplySummary.Text = string.Format(
+                    "Selected: {0} ({1})  |  VRAM: {2}\n" +
+                    "Runtime: bin\\legacy\\larp-legacy.exe{3}  |  Upscaler: FSR ({4})  |  {5}, RT OFF + Ambient",
+                    spec.Name, spec.ModeNote, _cfg.GtxVram,
+                    spec.RequiresMeshEmu ? " + meshemu d3d12.dll" : "",
+                    scaleTxt, texTxt);
+            }
+        }
+
+        private void ApplyGtxToggle(bool enabled)
+        {
+            if (enabled)
+            {
+                ApplyGtxSettings(_cfg.GtxCard, _cfg.GtxVram, false);
+                return;
+            }
+            _loadingUi = true;
+            try
+            {
+                _cfg.GtxMode = false;
+                if (_cfg.GpuMode.StartsWith("No-RT", StringComparison.OrdinalIgnoreCase) || _cfg.GpuMode.StartsWith("Legacy", StringComparison.OrdinalIgnoreCase))
+                    _cfg.GpuMode = "Auto";
+                if (_gpu.IsNvidia && !_gpu.IsGtx16 && !_gpu.IsLegacyNoMesh)
+                {
+                    _cfg.RayTracing = true;
+                    if (string.Equals(_cfg.Upscaler, "fsr", StringComparison.OrdinalIgnoreCase))
+                        _cfg.Upscaler = "dlss";
+                }
+                if (_qGtxMode != null) _qGtxMode.Checked = false;
+                if (_tgGtxEnable != null) _tgGtxEnable.Checked = false;
+                if (_qGpuMode != null) _qGpuMode.SelectedValue = _cfg.GpuMode;
+                if (_ddGpuMode != null) _ddGpuMode.SelectedValue = _cfg.GpuMode;
+                if (_qUpscaler != null) _qUpscaler.SelectedValue = _cfg.Upscaler;
+                if (_segUpscaler != null) _segUpscaler.SelectedValue = _cfg.Upscaler;
+                SyncRtControls();
+                RefreshGpuTileDesc();
+                RefreshGtxPageUi();
+            }
+            finally { _loadingUi = false; }
+            SaveConfigSilent();
+            RefreshReadiness();
+        }
+
+        private void ApplyGtxSettings(string cardName, string vramTier, bool showPopup)
+        {
+            GtxCardSpec spec = FindGtxCard(cardName);
+            string vram = (vramTier == "6 GB" || vramTier == "8 GB+") ? vramTier : "4 GB";
+            _loadingUi = true;
+            try
+            {
+                _cfg.GtxMode = true;
+                _cfg.GtxCard = spec.Name;
+                _cfg.GtxVram = vram;
+                _cfg.GpuMode = spec.RequiresMeshEmu ? "Legacy (GTX 10xx)" : "No-RT (GTX 16xx)";
+                _cfg.RayTracing = false;
+                _cfg.Console = "series-s";
+                _cfg.StreamBudget = "Auto";
+                _cfg.Upscaler = "fsr";
+                _cfg.DlssPreset = "Default";
+                _cfg.FpsCap = "60";
+                _cfg.ForceAf = "8";
+                _cfg.Sharpening = "0.4";
+                _cfg.FrameGen = "2x";
+                _cfg.FrameGenerator = "fsr";
+                _cfg.Reflex = "off";
+                _cfg.NoTearing = false;
+
+                if (vram == "4 GB")
+                {
+                    _cfg.VramMode = "4 GB"; _cfg.Optimize4GbVram = true; _cfg.Optimize6GbVram = false;
+                    _cfg.Resolution = "1280x720"; _cfg.UpscalerScale = "0.58";
+                }
+                else if (vram == "6 GB")
+                {
+                    _cfg.VramMode = "6 GB"; _cfg.Optimize4GbVram = false; _cfg.Optimize6GbVram = true;
+                    _cfg.Resolution = "1280x720"; _cfg.UpscalerScale = "0.667";
+                }
+                else
+                {
+                    _cfg.VramMode = "Off"; _cfg.Optimize4GbVram = false; _cfg.Optimize6GbVram = false;
+                    _cfg.Resolution = (_nativeRes.Width >= 1600 && _nativeRes.Height >= 900) ? "1600x900" : "1280x720";
+                    _cfg.UpscalerScale = "0.667";
+                }
+
+                string iniPath = GameSettingsIni.GetPath(_larpRoot);
+                Directory.CreateDirectory(Path.GetDirectoryName(iniPath));
+                if (vram == "8 GB+")
+                {
+                    GameSettingsIni.SetSingleKey(iniPath, "texture_detail", "full");
+                    GameSettingsIni.SetSingleKey(iniPath, "object_detail_distance", "0.75");
+                    GameSettingsIni.SetSingleKey(iniPath, "grass_lod", "0.75");
+                    GameSettingsIni.SetSingleKey(iniPath, "motion_blur", "off");
+                    GameSettingsIni.SetSingleKey(iniPath, "directional_shadow_quality", "medium");
+                    GameSettingsIni.SetSingleKey(iniPath, "local_shadow_quality", "medium");
+                    GameSettingsIni.SetSingleKey(iniPath, "global_illumination_quality", "medium");
+                    GameSettingsIni.SetSingleKey(iniPath, "volumetrics_quality", "low");
+                    GameSettingsIni.SetSingleKey(iniPath, "bvh_quality", "low");
+                    GameSettingsIni.SetSingleKey(iniPath, "rt_directional_shadows", "low");
+                    GameSettingsIni.SetSingleKey(iniPath, "rt_local_shadows", "low");
+                    GameSettingsIni.SetSingleKey(iniPath, "rt_lod_light_shadows", "off");
+                }
+                else
+                {
+                    WriteVramRecommendedIni(iniPath, vram);
+                }
+                LoadIniRows();
+
+                if (_qRes != null) _qRes.SelectedValue = _cfg.Resolution;
+                if (_qUpscaler != null) _qUpscaler.SelectedValue = _cfg.Upscaler;
+                if (_segUpscaler != null) _segUpscaler.SelectedValue = _cfg.Upscaler;
+                if (_qScale != null) _qScale.SelectedValue = _cfg.UpscalerScale;
+                if (_ddScale != null) _ddScale.SelectedValue = _cfg.UpscalerScale;
+                if (_ddDlssPreset != null) _ddDlssPreset.SelectedValue = _cfg.DlssPreset;
+                if (_qOpt4Gb != null) _qOpt4Gb.Checked = (_cfg.VramMode == "4 GB");
+                if (_qOpt6Gb != null) _qOpt6Gb.Checked = (_cfg.VramMode == "6 GB");
+                if (_tgOpt4Gb != null) _tgOpt4Gb.Checked = (_cfg.VramMode == "4 GB");
+                if (_tgOpt6Gb != null) _tgOpt6Gb.Checked = (_cfg.VramMode == "6 GB");
+                if (_qGtxMode != null) _qGtxMode.Checked = true;
+                if (_tgGtxEnable != null) _tgGtxEnable.Checked = true;
+                if (_qGpuMode != null) _qGpuMode.SelectedValue = _cfg.GpuMode;
+                if (_ddGpuMode != null) _ddGpuMode.SelectedValue = _cfg.GpuMode;
+                if (_qFps != null) _qFps.SelectedValue = _cfg.FpsCap;
+                if (_qConsole != null) _qConsole.SelectedValue = "Series S";
+                if (_segConsole != null) _segConsole.SelectedValue = _cfg.Console;
+                if (_segForceAf != null) _segForceAf.SelectedValue = _cfg.ForceAf;
+                if (_ddSharpening != null) _ddSharpening.SelectedValue = _cfg.Sharpening;
+                if (_segReflex != null) _segReflex.SelectedValue = _cfg.Reflex;
+                if (_qFg != null) _qFg.SelectedValue = _cfg.FrameGen;
+                if (_ddFgGen != null) _ddFgGen.SelectedValue = _cfg.FrameGen;
+                if (_qFgBackend != null) _qFgBackend.SelectedValue = _cfg.FrameGenerator;
+                if (_ddFgBackend != null) _ddFgBackend.SelectedValue = _cfg.FrameGenerator;
+                if (_ddStreamBudget != null) _ddStreamBudget.SelectedValue = _cfg.StreamBudget;
+                SyncRtControls();
+                RefreshGpuTileDesc();
+                RefreshGtxPageUi();
+            }
+            finally { _loadingUi = false; }
+            SaveConfigSilent();
+            RefreshReadiness();
+            if (showPopup)
+            {
+                MessageBox.Show(
+                    string.Format("Applied GTX Mode for {0} ({1}):\n\n- Runtime: bin\\legacy\\larp-legacy.exe{2}\n- Upscaler: FSR (scale {3}), Resolution: {4}\n- RT OFF + Ambient stand-in lighting + tuned {1} settings.ini\n\nUncheck GTX anytime to switch back to default bin\\larp.exe.",
+                        spec.Name, vram, spec.RequiresMeshEmu ? " + meshemu d3d12.dll" : "", _cfg.UpscalerScale, _cfg.Resolution),
+                    "Daru — GTX Settings Applied", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+
         private void ApplyVramToggle(string tier, bool enabled)
         {
             string target = enabled ? tier : "Off";
@@ -3278,14 +3659,15 @@ namespace DaruLauncher
                     _cfg.FpsCap = "60";
                     _cfg.ForceAf = "8";
                     _cfg.Sharpening = "0.4";
-                    if (_gpu.IsNvidia && !string.Equals(_cfg.Upscaler, "off", StringComparison.OrdinalIgnoreCase))
+                    if (!_cfg.GtxMode && _gpu.IsNvidia && !string.Equals(_cfg.Upscaler, "off", StringComparison.OrdinalIgnoreCase))
                     {
                         _cfg.DlssPreset = "K";
                         _cfg.Reflex = "boost";
                     }
                     _cfg.FrameGen = "2x";
-                    _cfg.FrameGenerator = "xess";
+                    _cfg.FrameGenerator = _cfg.GtxMode ? "fsr" : "xess";
                     _cfg.NoTearing = false;
+                    if (_cfg.GtxMode) _cfg.GtxVram = newEff;
 
                     string iniPath = GameSettingsIni.GetPath(_larpRoot);
                     if (File.Exists(iniPath))
@@ -3314,6 +3696,7 @@ namespace DaruLauncher
                 if (_ddScale != null) _ddScale.SelectedValue = _cfg.UpscalerScale;
                 SyncRtControls();
                 RefreshGpuTileDesc();
+                RefreshGtxPageUi();
             }
             finally { _loadingUi = false; }
             SaveConfigSilent();
@@ -3342,7 +3725,7 @@ namespace DaruLauncher
         {
             _cfg.Resolution = "1280x720";
             if (_qRes != null) _qRes.SelectedValue = "1280x720";
-            if (_gpu.IsNvidia && !_gpu.IsGtx16 && !_gpu.IsLegacyNoMesh) _cfg.Upscaler = "dlss";
+            if (!_cfg.GtxMode && _gpu.IsNvidia && !_gpu.IsGtx16 && !_gpu.IsLegacyNoMesh) _cfg.Upscaler = "dlss";
             else _cfg.Upscaler = "fsr";
             if (_qUpscaler != null) _qUpscaler.SelectedValue = _cfg.Upscaler;
             if (_segUpscaler != null) _segUpscaler.SelectedValue = _cfg.Upscaler;
@@ -3556,9 +3939,9 @@ namespace DaruLauncher
             if (_downloadingRuntimes || (_activeProc != null && !_activeProc.HasExited)) return;
 
             string effMode = EffectiveGpuMode();
-            bool isLegacyBin = effMode != "Standard";
+            bool isLegacyBin = UseLegacyBinary();
             string larpExe = Path.Combine(_larpRoot, isLegacyBin ? @"bin\legacy\larp-legacy.exe" : @"bin\larp.exe");
-            if (!File.Exists(larpExe)) { MessageBox.Show((isLegacyBin ? @"bin\legacy\larp-legacy.exe" : @"bin\larp.exe") + " not found in " + _larpRoot, "Daru Launcher", MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
+            if (!File.Exists(larpExe)) { MessageBox.Show((isLegacyBin ? @"bin\legacy\larp-legacy.exe (GTX Mode)" : @"bin\larp.exe") + " not found in " + _larpRoot + (isLegacyBin ? "\n\nUncheck GTX Mode to use default bin\\larp.exe." : ""), "Daru Launcher", MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
 
             string legacyDir = Path.Combine(_larpRoot, @"bin\legacy");
             string legacyD3d12 = Path.Combine(legacyDir, "d3d12.dll");
@@ -3798,6 +4181,10 @@ namespace DaruLauncher
                 env["LARP_AMBIENT_REFLECTION"] = "0.35";
                 env["LARP_AMBIENT_CHROMA_SCRUB"] = "1";
                 env["LARP_AMBIENT_AIR"] = "0.8";
+            }
+            else if (!IsEffectiveRtOn())
+            {
+                env["LARP_ALLOW_NO_RT"] = "1";
             }
 
             env["LARP_FRAME_RATE"] = string.Equals(_cfg.FpsCap, "Uncap", StringComparison.OrdinalIgnoreCase) ? "240" : _cfg.FpsCap;

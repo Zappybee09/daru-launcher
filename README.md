@@ -1,14 +1,15 @@
-# Daru Launcher v1.0.0
+# Daru Launcher v1.0.1
 
-A focused fork of [AMER](https://github.com/MorizBrasco/amer) tuned specifically for **4 GB & 6 GB VRAM GPUs** — Bloodborne × GTA 6 Vice City theme, one-click presets, mouse/resolution fixes, and a Linux Proton/Wine runner.
+A focused fork of [AMER](https://github.com/MorizBrasco/amer) tuned specifically for **4 GB & 6 GB VRAM GPUs** (plus optional **GTX Cards** support) — Bloodborne × GTA 6 Vice City theme, one-click presets, mouse/resolution fixes, and a Linux Proton/Wine runner.
 
-**Discord:** [Join the Devuz Community](https://discord.gg/YgZBDUe8v6) · **Latest Release:** [v1.0.0](https://github.com/devadobe11-pixel/daru-launcher/releases/latest)
+**Discord:** [Join the Devuz Community](https://discord.gg/YgZBDUe8v6) · **Latest Release:** [v1.0.1](https://github.com/devadobe11-pixel/daru-launcher/releases/latest)
 
 ## Highlights
 - **One-click `4 GB` & `6 GB` VRAM presets** — tuned flicker-free settings (`1280×720`, Series S, DLSS Preset `K`, XeSS FG `2x`, Reflex `boost`, GI `medium`, `LARP_TIER_A_TUNE=1`) applied automatically to both launcher config and `settings.ini`.
 - **Quick Start Guide popup** on first launch with a **"Don't show this guide again"** checkbox.
 - **No stale shader imports** — old AMER cache import is removed so broken shaders can't hurt FPS. Pressing **PLAY** without compiled shaders warns you and lets you run **Fast Compile Shaders** or **Ignore & Play anyway**.
 - **Setup tab** — Game Directory, High-Perf GPU assignment, Windows Pagefile guide (`50000–60000 MB` on SSD), Upscaler / Reflex DLL downloads, and **Import Saves (AMER / VODKA)** with automatic backup.
+- **Optional GTX Cards tab & toggle** — default always launches `bin\larp.exe` (`Auto` never misroutes RTX/GTX 16xx into `larp-legacy.exe`). GTX 16xx / 10xx users can toggle **GTX** beside `4GB`/`6GB` or pick their exact GTX card + VRAM (`4 GB` / `6 GB` / `8 GB+`) in the **GTX Cards** tab below **Logs** to apply GTX/FSR settings with bundled `bin\legacy\larp-legacy.exe` + `meshemu`.
 - **Daru update checker** — checks `devadobe11-pixel/daru-launcher` releases on GitHub (never pulls upstream AMER over your install, never overwrites saves/settings).
 - **Linux runner** (`linux/daru.sh`) — Proton / Wine launcher with `4gb` and `6gb` presets.
 - **Custom `larp.exe` fixes** — mouse hook `LIVE_US` raised (`100 ms → 350 ms`), minimized/zero client-rect cursor guard, PR `#46` map-cursor hide fix, PR `#24` root-constant fix, extra 16px-aligned low & 16:10 resolutions, and `RUNTIME_ONLY` warm-manifest keys for Daru's input/mouse env vars.
