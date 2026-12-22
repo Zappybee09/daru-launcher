@@ -42,7 +42,7 @@ The game doesn't start by its own after setup , You can launch it manually after
 
 ## Community
 
-For questions, support, ideas, and bug reports, join the [Join the Daru community](https://discord.gg/st9ApuThzX).
+For questions, support, ideas, and bug reports, join the [Join the Daru community]((https://discord.gg/FdjNnDXgHx)).
 
 When reporting a bug, include the relevant application logs, your Windows version, GPU, and a brief description. Do not upload game files or proprietary assets.
 
