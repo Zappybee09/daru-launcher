@@ -4112,13 +4112,10 @@ namespace DaruLauncher
             int dstorageCap = ComputeDstorageCapGb(freeGb);
             env["MIMALLOC_PURGE_DELAY"] = "10";
             env["LARP_DSTORAGE_CACHE_GB"] = dstorageCap.ToString(CultureInfo.InvariantCulture);
-            env["LARP_DSTORAGE_WORKERS"] = Math.Max(2, Math.Min(4, _logicalCores / 3)).ToString(CultureInfo.InvariantCulture);
             env["LARP_DSTORAGE_STAGING_MB"] = "32";
             env["LARP_KEEP_WORLD_LOAD"] = "1";
             env["LARP_XMA_PRIORITY"] = "1";
             env["LARP_TITLE_WATCHDOG"] = "0";
-            env["LARP_SEND_AS_PREPARED"] = "0";
-            env["LARP_HOST_FLOAT"] = "1";
             env["LARP_DRIVER_CACHE_QUIET"] = "1";
             env["LARP_ASYNC_RESIDENT"] = "1";
             string effVram = EffectiveVramMode();
