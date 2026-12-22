@@ -13,7 +13,6 @@ using System.Drawing.Text;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
-using System.IO.Pipes;
 using System.Linq;
 using System.Net;
 using System.Reflection;
@@ -563,8 +562,6 @@ namespace DaruLauncher
         public bool Reflex2 = false;
         public bool DlssRr = false;
         public string DlssRrPreset = "F";
-        public bool DiscordRpc = true;
-        public string DiscordAppId = "";
         public string Sharpening = "0.4";
         public string Prompts = "auto";
         public string ControlsMode = "auto";
@@ -668,8 +665,6 @@ namespace DaruLauncher
                         case "reflex2": c.Reflex2 = b; break;
                         case "dlss_rr": c.DlssRr = b; break;
                         case "dlss_rr_preset": c.DlssRrPreset = (v == "D" || v == "E" || v == "F") ? v : "F"; break;
-                        case "discord_rpc": c.DiscordRpc = b; break;
-                        case "discord_app_id": c.DiscordAppId = v; break;
                         case "sharpening": c.Sharpening = (v == "0" ? "off" : (v == "1" ? "0.5" : v)); break;
                         case "prompts": c.Prompts = v; break;
                         case "controls_mode": c.ControlsMode = (v == "mnk" || v == "pad") ? v : "auto"; break;
@@ -726,8 +721,6 @@ namespace DaruLauncher
             sb.AppendLine("reflex2 = " + (Reflex2 ? "1" : "0"));
             sb.AppendLine("dlss_rr = " + (DlssRr ? "1" : "0"));
             sb.AppendLine("dlss_rr_preset = " + DlssRrPreset);
-            sb.AppendLine("discord_rpc = " + (DiscordRpc ? "1" : "0"));
-            if (!string.IsNullOrEmpty(DiscordAppId)) sb.AppendLine("discord_app_id = " + DiscordAppId);
             sb.AppendLine("sharpening = " + Sharpening);
             sb.AppendLine("prompts = " + Prompts);
             sb.AppendLine("controls_mode = " + ControlsMode);
@@ -1645,8 +1638,7 @@ namespace DaruLauncher
         private SegmentedControl _segUpscaler, _segReflex;
         private ModernDropdown _ddScale, _ddDlssPreset, _ddFgGen, _ddFgBackend, _ddSharpening, _ddRrPreset;
         private AccentButton _btnDlDlss, _btnDlFsr, _btnDlXess, _btnDlReflex, _btnDlReflex2;
-        private ToggleSwitch _tgReflex2, _tgDlssRr, _tgDiscordRpc;
-        private TextBox _txtDiscordAppId;
+        private ToggleSwitch _tgReflex2, _tgDlssRr;
         private Label _lblUpscalerRuntimeState;
         private SettingRowPanel _upFgBackendRow;
 
@@ -1705,7 +1697,7 @@ namespace DaruLauncher
 
             Shown += (s, e) => { _btnPlay.Focus(); StartNvHeapCheckAsync(); CheckForUpdatesAsync(false); if (!_cfg.HideWelcomeGuide) ShowWelcomeGuide(); };
             Activated += (s, e) => { if (GetFreeDiskGb(_larpRoot) != _lastCheckedFreeDiskGb) RefreshReadiness(); };
-            FormClosing += (s, e) => { StopHidingPreloadWindow(); StopDiskWatchTimer(); DiscordRpcClient.Clear(); if (_activeKind == "preload" && _activeProc != null) { try { if (!_activeProc.HasExited) StopActiveProcess(); } catch { } } RestoreDisplayIfSwitched(); CloseLogWriter(); };
+            FormClosing += (s, e) => { StopHidingPreloadWindow(); StopDiskWatchTimer(); if (_activeKind == "preload" && _activeProc != null) { try { if (!_activeProc.HasExited) StopActiveProcess(); } catch { } } RestoreDisplayIfSwitched(); CloseLogWriter(); };
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -2281,9 +2273,6 @@ namespace DaruLauncher
             _tgReflex2 = new ToggleSwitch(_dpi);
             _tgDlssRr = new ToggleSwitch(_dpi);
             _ddRrPreset = new ModernDropdown(new[] { "F", "E", "D" }, _dpi, 110);
-            _tgDiscordRpc = new ToggleSwitch(_dpi);
-            _txtDiscordAppId = new TextBox { Width = S(180), BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 8.8f) };
-            _txtDiscordAppId.HandleCreated += (s, e) => NativeApi.SetCueBanner(_txtDiscordAppId, "Discord App ID (optional)");
             _ddSharpening = new ModernDropdown(new[] { "off", "0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1.0" }, _dpi, 140);
 
             _segConsole = new SegmentedControl(new[] { "series-s", "series-x" }, _dpi);
@@ -2314,8 +2303,6 @@ namespace DaruLauncher
             AddRow(flp, "NVIDIA Reflex 2 (Latewarp)", "Requires nvngx_latewarp.dll in bin\\streamline\\ + future larp.exe Frame Warp support (AMER #52 / #38).", _tgReflex2);
             AddRow(flp, "DLSS Ray Reconstruction (Opt-in)", "Default OFF. Uses bin\\dlss\\nvngx_dlssd.dll (~46 MiB, Setup -> DLSS). Falls back to DLSS SR if missing.", _tgDlssRr);
             AddRow(flp, "DLSS RR Preset", "Ray Reconstruction model preset (F default, E, or D).", _ddRrPreset);
-            AddRow(flp, "Discord Rich Presence", "Show 'Playing GTA VI' on Discord while larp.exe runs (requires your Discord Application ID below).", _tgDiscordRpc);
-            AddRow(flp, "Discord Application ID", "Free App ID from discord.com/developers/applications (art key: daru_logo). Blank = RPC idle.", _txtDiscordAppId);
             AddRow(flp, "Sharpening", "Post-upscale sharpening strength.", _ddSharpening);
 
             AddRow(flp, "4 GB VRAM Preset (Tuned)", "ON: 720p + Series S + scale 0.50 + DLSS L + XeSS 2x + REFLEX_WITH_XEFG + 1 level down tex + low RT/water.", _tgOpt4Gb);
@@ -2358,8 +2345,6 @@ namespace DaruLauncher
                 _cfg.Reflex2 = _tgReflex2.Checked;
                 _cfg.DlssRr = _tgDlssRr.Checked;
                 _cfg.DlssRrPreset = _ddRrPreset.SelectedValue;
-                _cfg.DiscordRpc = _tgDiscordRpc.Checked;
-                _cfg.DiscordAppId = _txtDiscordAppId.Text.Trim();
                 _cfg.Sharpening = _ddSharpening.SelectedValue;
 
                 _loadingUi = true;
@@ -2414,8 +2399,6 @@ namespace DaruLauncher
                 sync(s, e);
             };
             _ddRrPreset.SelectedChanged += sync;
-            _tgDiscordRpc.CheckedChanged += sync;
-            _txtDiscordAppId.TextChanged += sync;
             _tgOpt4Gb.CheckedChanged += (s, e) => { if (!_loadingUi) ApplyVramToggle("4 GB", _tgOpt4Gb.Checked); };
             _tgOpt6Gb.CheckedChanged += (s, e) => { if (!_loadingUi) ApplyVramToggle("6 GB", _tgOpt6Gb.Checked); };
             _tgRt.CheckedChanged += (s, e) => { if (!_loadingUi) ApplyRayTracingToggle(_tgRt.Checked); };
@@ -3152,8 +3135,6 @@ namespace DaruLauncher
                 if (_tgReflex2 != null) _tgReflex2.Checked = _cfg.Reflex2;
                 if (_tgDlssRr != null) _tgDlssRr.Checked = _cfg.DlssRr;
                 if (_ddRrPreset != null) _ddRrPreset.SelectedValue = string.IsNullOrEmpty(_cfg.DlssRrPreset) ? "F" : _cfg.DlssRrPreset;
-                if (_tgDiscordRpc != null) _tgDiscordRpc.Checked = _cfg.DiscordRpc;
-                if (_txtDiscordAppId != null && _txtDiscordAppId.Text != _cfg.DiscordAppId) _txtDiscordAppId.Text = _cfg.DiscordAppId ?? "";
                 _ddSharpening.SelectedValue = _cfg.Sharpening;
 
                 _tgOpt4Gb.Checked = (effVramSync == "4 GB");
@@ -4473,8 +4454,6 @@ namespace DaruLauncher
                 _activeProc.BeginErrorReadLine();
 
                 SetRunningUiState(true, precompile);
-                if (!precompile && _cfg.DiscordRpc)
-                    DiscordRpcClient.SetPlaying(_cfg.DiscordAppId, string.Format("{0} \u00B7 {1}", res, effVram == "Off" ? "Custom" : effVram), _cfg.FrameGen == "off" ? "Native" : ("FG " + _cfg.FrameGen));
                 if (precompile) StartHidingPreloadWindow();
                 if (_cfg.AfterLaunch == "minimize" && !precompile) { WindowState = FormWindowState.Minimized; NativeApi.TrimWorkingSet(); }
             }
@@ -4564,7 +4543,6 @@ namespace DaruLauncher
                         _activeProc = null;
                         try { if (endedProc != null) endedProc.Dispose(); } catch { }
                         SetRunningUiState(false, false);
-                        DiscordRpcClient.Clear();
                         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
                         RefreshReadiness();
                         if (code != 0) _lblHeroStatus.Text = string.Format("Exited with code {0} (see Logs)", code);
@@ -6035,113 +6013,6 @@ namespace DaruLauncher
         private static void SafeDelete(string path)
         {
             try { if (File.Exists(path)) File.Delete(path); } catch { }
-        }
-    }
-
-    // Minimal zero-dependency Discord Rich Presence IPC client (named pipe discord-ipc-0..9).
-    static class DiscordRpcClient
-    {
-        private static readonly object _lock = new object();
-        private static NamedPipeClientStream _pipe;
-        private static string _activeAppId;
-
-        private static string JsonEsc(string s)
-        {
-            if (string.IsNullOrEmpty(s)) return "";
-            return s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "").Replace("\n", " ");
-        }
-
-        private static void SendFrame(NamedPipeClientStream p, int op, string json)
-        {
-            byte[] payload = Encoding.UTF8.GetBytes(json);
-            byte[] frame = new byte[8 + payload.Length];
-            Buffer.BlockCopy(BitConverter.GetBytes(op), 0, frame, 0, 4);
-            Buffer.BlockCopy(BitConverter.GetBytes(payload.Length), 0, frame, 4, 4);
-            Buffer.BlockCopy(payload, 0, frame, 8, payload.Length);
-            p.Write(frame, 0, frame.Length);
-            p.Flush();
-        }
-
-        private static bool IsValidAppId(string appId)
-        {
-            if (string.IsNullOrEmpty(appId) || appId.Length < 10) return false;
-            foreach (char c in appId) if (c < '0' || c > '9') return false;
-            return true;
-        }
-
-        public static void SetPlaying(string appId, string details, string state)
-        {
-            if (!IsValidAppId(appId)) return;
-            ThreadPool.QueueUserWorkItem(_ =>
-            {
-                lock (_lock)
-                {
-                    try
-                    {
-                        if (_pipe == null || !_pipe.IsConnected || !string.Equals(_activeAppId, appId, StringComparison.Ordinal))
-                        {
-                            CloseLocked();
-                            for (int i = 0; i < 10; i++)
-                            {
-                                NamedPipeClientStream cand = null;
-                                try
-                                {
-                                    cand = new NamedPipeClientStream(".", "discord-ipc-" + i, PipeDirection.InOut);
-                                    cand.Connect(150);
-                                    SendFrame(cand, 0, "{\"v\":1,\"client_id\":\"" + appId + "\"}");
-                                    byte[] hdr = new byte[8];
-                                    if (cand.Read(hdr, 0, 8) == 8)
-                                    {
-                                        int len = BitConverter.ToInt32(hdr, 4);
-                                        if (len > 0 && len < 65536) { byte[] buf = new byte[len]; cand.Read(buf, 0, len); }
-                                    }
-                                    _pipe = cand;
-                                    _activeAppId = appId;
-                                    break;
-                                }
-                                catch { try { if (cand != null) cand.Dispose(); } catch { } }
-                            }
-                        }
-                        if (_pipe == null || !_pipe.IsConnected) return;
-                        long startTs = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
-                        int pid = Process.GetCurrentProcess().Id;
-                        string json = "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":" + pid +
-                            ",\"activity\":{\"details\":\"" + JsonEsc(details) +
-                            "\",\"state\":\"" + JsonEsc(state) +
-                            "\",\"timestamps\":{\"start\":" + startTs +
-                            "},\"assets\":{\"large_image\":\"daru_logo\",\"large_text\":\"Daru Launcher\"}}},\"nonce\":\"" + Guid.NewGuid().ToString("N") + "\"}";
-                        SendFrame(_pipe, 1, json);
-                    }
-                    catch { CloseLocked(); }
-                }
-            });
-        }
-
-        public static void Clear()
-        {
-            ThreadPool.QueueUserWorkItem(_ =>
-            {
-                lock (_lock)
-                {
-                    try
-                    {
-                        if (_pipe != null && _pipe.IsConnected)
-                        {
-                            int pid = Process.GetCurrentProcess().Id;
-                            SendFrame(_pipe, 1, "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":" + pid + "},\"nonce\":\"" + Guid.NewGuid().ToString("N") + "\"}");
-                        }
-                    }
-                    catch { }
-                    CloseLocked();
-                }
-            });
-        }
-
-        private static void CloseLocked()
-        {
-            try { if (_pipe != null) _pipe.Dispose(); } catch { }
-            _pipe = null;
-            _activeAppId = null;
         }
     }
 
