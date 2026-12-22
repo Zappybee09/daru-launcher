@@ -53,7 +53,6 @@ Daru laucher is an independent, community-developed project. Credit and ownershi
 NVIDIA components are obtained from NVIDIA's official distribution sources and remain subject to NVIDIA's applicable licenses and terms. Other third-party dependencies remain subject to the licenses supplied by their respective maintainers. Please review and follow those licenses before using, modifying, or redistributing any third-party material.
 
 Daru Laucher does not include or distribute game files, proprietary game assets, or third-party SDK binaries in this repository. Users are responsible for obtaining any required software and files through legitimate channels and complying with their applicable terms. If you believe material here is improperly attributed or should not be present, contact the maintainers so it can be reviewed.
-
 ## License
 
 Project Meridian's original code is licensed under **GPL-3.0-or-later**. See [LICENSE](LICENSE). This license does not replace or override the separate terms that apply to third-party materials.
