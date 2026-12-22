@@ -1,42 +1,61 @@
-# Daru Launcher v1.0.1
+# Daru Launcher
 
-A focused fork of [AMER](https://github.com/MorizBrasco/amer) tuned specifically for **4 GB & 6 GB VRAM GPUs** (plus optional **GTX Cards** support) — Bloodborne × GTA 6 Vice City theme, one-click presets, mouse/resolution fixes, and a Linux Proton/Wine runner.
+A focused fork of AMER tuned specifically for 4 GB & 6 GB VRAM GPUs (plus optional GTX Cards support) — Bloodborne × A New Retailer Game Related to Vice City theme, one-click presets, mouse/resolution fixes, and a Linux Proton/Wine runner.
 
-**Discord:** [Join the Devuz Community](https://discord.gg/YgZBDUe8v6) · **Latest Release:** [v1.0.1](https://github.com/devadobe11-pixel/daru-launcher/releases/latest)
+## Socials & Community
 
-## Highlights
-- **One-click `4 GB` & `6 GB` VRAM presets** — tuned flicker-free settings (`1280×720`, Series S, DLSS Preset `K`, XeSS FG `2x`, Reflex `boost`, GI `medium`, `LARP_TIER_A_TUNE=1`) applied automatically to both launcher config and `settings.ini`.
-- **Quick Start Guide popup** on first launch with a **"Don't show this guide again"** checkbox.
-- **No stale shader imports** — old AMER cache import is removed so broken shaders can't hurt FPS. Pressing **PLAY** without compiled shaders warns you and lets you run **Fast Compile Shaders** or **Ignore & Play anyway**.
-- **Setup tab** — Game Directory, High-Perf GPU assignment, Windows Pagefile guide (`50000–60000 MB` on SSD), Upscaler / Reflex DLL downloads, and **Import Saves (AMER / VODKA)** with automatic backup.
-- **Optional GTX Cards tab & toggle** — default always launches `bin\larp.exe` (`Auto` never misroutes RTX/GTX 16xx into `larp-legacy.exe`). GTX 16xx / 10xx users can toggle **GTX** beside `4GB`/`6GB` or pick their exact GTX card + VRAM (`4 GB` / `6 GB` / `8 GB+`) in the **GTX Cards** tab below **Logs** to apply GTX/FSR settings with bundled `bin\legacy\larp-legacy.exe` + `meshemu`.
-- **Daru update checker** — checks `devadobe11-pixel/daru-launcher` releases on GitHub (never pulls upstream AMER over your install, never overwrites saves/settings).
-- **Linux runner** (`linux/daru.sh`) — Proton / Wine launcher with `4gb` and `6gb` presets.
-- **Custom `larp.exe` fixes** — mouse hook `LIVE_US` raised (`100 ms → 350 ms`), minimized/zero client-rect cursor guard, PR `#46` map-cursor hide fix, PR `#24` root-constant fix, extra 16px-aligned low & 16:10 resolutions, and `RUNTIME_ONLY` warm-manifest keys for Daru's input/mouse env vars.
+Follow Daru Launcher socials for project updates, announcements, and community discussions.
 
-## Quick Start (Windows)
-1. Extract the release zip to a folder on an **SSD** (e.g. `D:\DaruLauncher`).
-2. Run `DaruLauncher.exe` and follow the Quick Start Guide popup.
-3. Open **Setup**:
-   - Select your GTA VI game directory and assign High-Perf GPU.
-   - Set Windows Pagefile to **50000–60000 MB on an SSD** (*View advanced system settings → Performance Settings → Advanced → Virtual Memory → Change*).
-   - Download **DLSS / FSR / XeSS / Reflex** DLLs in **Setup** (not bundled in the public release zip).
-   - Optionally import existing **AMER / VODKA** saves via **Setup → Import Saves...**.
-4. Click **Apply 4 GB** or **Apply 6 GB**.
-5. Click **Fast Compile Shaders** before your first launch (**~20–45 min once** depending on CPU/RAM/SSD; later launches load in seconds).
+[![YouTube](https://img.shields.io/badge/YouTube-Subscribe%20to%20Project%20Meridian-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/channel/UCBuFXUkmd3X1_6QJd4AQsmg)
+[![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white)]([https://discord.gg/st9ApuThzX](https://discord.gg/FdjNnDXgHx))
 
-## Quick Start (Linux)
-See [linux/README-LINUX.md](linux/README-LINUX.md).
+- **YouTube:** [DEVZVAI](https://www.youtube.com/channel/UCBuFXUkmd3X1_6QJd4AQsmg)
+- **Discord:** [Join the Daru community](https://discord.gg/st9ApuThzX)
 
-## Included Golden Presets
-Located in [`presets/golden-25fps/`](presets/golden-25fps/):
-- `4gb-daru-config.ini` / `4gb-settings.ini`
-- `6gb-daru-config.ini` / `6gb-settings.ini`
+> You must provide your own legally obtained game files. This project does not distribute game files and is not affiliated with the game publisher or NVIDIA.
 
-## Building
-- **Launcher (`DaruLauncher.exe`)**: Windows PowerShell + .NET Framework 4.8: `./launcher/build-gui.ps1`
-- **Engine (`bin\larp.exe`) + Linux bundle**: triggered automatically by [`.github/workflows/daru-release.yml`](.github/workflows/daru-release.yml) on `v*` tag pushes or manual `workflow_dispatch`.
+## Get Started With Daru Laucher -
 
-## Credits & License
-Forked from **AMER** by **Moriz Brasco** and contributors. See [CREDITS.md](CREDITS.md).
-Licensed under **GPL-3.0-or-later** ([LICENSE](LICENSE)).
+Dowload and extract the latest build of DaruLauncher-vX.X.X-Win64.zip
+Run DaruLauncher.exe , It would show u a warning like "Windows protected your PC" because the zip isnt signed by microsoft , just go to more info and press "run anyway" 
+Now just go to setup tab and complete your setup 
+The game doesn't start by its own after setup , You can launch it manually after setup is done.
+
+**Requirements:** 64-bit Windows 10 or 11, the complete  artifact, and a legally obtained compatible game installation. Optional AMD FSR/NVIDIA DLSS SDK commands are separate tools that you can install to make your games run better.
+
+## Features
+
+- Multiple graphics and performance profiles
+- NVIDIA DLSS and frame-generation integration
+- AMD FSR support
+- In-game settings and performance diagnostics
+- Logging and save-data protection
+- Source code, tests, and technical documentation
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [Technical findings](docs/findings.md)
+- [DLSS integration](docs/dlss.md)
+- [Windows memory troubleshooting](docs/windows-memory.md)
+- [Asset policy](docs/asset-policy.md)
+
+## Community
+
+For questions, support, ideas, and bug reports, join the [Join the Daru community](https://discord.gg/st9ApuThzX).
+
+When reporting a bug, include the relevant application logs, your Windows version, GPU, and a brief description. Do not upload game files or proprietary assets.
+
+## Credits & Third-Party Rights
+
+Daru laucher is an independent, community-developed project. Credit and ownership of third-party software, game technology, trademarks, product names, logos, SDKs, libraries, and other materials remain with their respective original authors, developers, publishers, and rights holders. Their names are acknowledged only to identify the relevant products or technologies; this project does not claim ownership of, or endorsement by, those parties.
+
+NVIDIA components are obtained from NVIDIA's official distribution sources and remain subject to NVIDIA's applicable licenses and terms. Other third-party dependencies remain subject to the licenses supplied by their respective maintainers. Please review and follow those licenses before using, modifying, or redistributing any third-party material.
+
+Daru Laucher does not include or distribute game files, proprietary game assets, or third-party SDK binaries in this repository. Users are responsible for obtaining any required software and files through legitimate channels and complying with their applicable terms. If you believe material here is improperly attributed or should not be present, contact the maintainers so it can be reviewed.
+
+## License
+
+Project Meridian's original code is licensed under **GPL-3.0-or-later**. See [LICENSE](LICENSE). This license does not replace or override the separate terms that apply to third-party materials.
+
+
