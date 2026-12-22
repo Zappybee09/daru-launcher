@@ -5,7 +5,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "1.0.1",
+    [string]$Version = "1.1.0",
     [string]$OutZip = ""
 )
 
@@ -43,6 +43,9 @@ Copy-Item -LiteralPath (Join-Path $repoRoot "DaruLauncher.exe") -Destination $st
 Copy-Item -LiteralPath (Join-Path $repoRoot "README.md") -Destination $stageRoot
 Copy-Item -LiteralPath (Join-Path $repoRoot "LICENSE") -Destination $stageRoot
 Copy-Item -LiteralPath (Join-Path $repoRoot "CREDITS.md") -Destination $stageRoot
+if (Test-Path -LiteralPath (Join-Path $repoRoot "NOTICE")) {
+    Copy-Item -LiteralPath (Join-Path $repoRoot "NOTICE") -Destination $stageRoot
+}
 if (Test-Path -LiteralPath (Join-Path $repoRoot "presets")) {
     Copy-Item -LiteralPath (Join-Path $repoRoot "presets") -Destination (Join-Path $stageRoot "presets") -Recurse -Force
 }
