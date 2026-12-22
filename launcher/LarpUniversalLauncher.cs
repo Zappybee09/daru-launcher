@@ -13,6 +13,7 @@ using System.Drawing.Text;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
+using System.IO.Pipes;
 using System.Linq;
 using System.Net;
 using System.Reflection;
@@ -26,8 +27,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Daru Launcher")]
 [assembly: AssemblyProduct("Daru Launcher")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace DaruLauncher
 {
@@ -437,6 +438,20 @@ namespace DaruLauncher
             new SettingDef("object_detail_distance", "Object Detail Distance", "Draw distance for world detail.", "Graphics", DIST),
             new SettingDef("grass_lod", "Grass Distance", "Draw distance for grass foliage.", "Graphics", DIST),
             new SettingDef("motion_blur", "Motion Blur", "Camera and movement motion blur.", "Graphics", SWITCH),
+            new SettingDef("crowd_density", "Crowd Density", "Ambient pedestrian spawn density (0%-150%; saves VRAM/CPU on 4-6 GB GPUs).", "Graphics", new[] { "default", "0%", "25%", "50%", "75%", "100%", "125%", "150%" }),
+            new SettingDef("traffic_density", "Traffic Density", "Road and parked vehicle spawn density (0%-150%; saves VRAM/CPU on 4-6 GB GPUs).", "Graphics", new[] { "default", "0%", "25%", "50%", "75%", "100%", "125%", "150%" }),
+            new SettingDef("depth_of_field", "Depth of Field", "Cinematic camera depth of field.", "Graphics", SWITCH),
+            new SettingDef("vignette", "Vignette", "Subtle darkened screen corners.", "Graphics", SWITCH),
+            new SettingDef("film_grain", "Film Grain", "Subtle cinematic film grain.", "Graphics", SWITCH),
+            new SettingDef("chromatic_aberration", "Chromatic Aberration", "Lens edge color fringing.", "Graphics", SWITCH),
+            new SettingDef("lens_flares", "Lens Flares", "Sun and bright-light lens flares.", "Graphics", SWITCH),
+            new SettingDef("color_filter", "Game Filter", "Built-in cinematic color filter (< 0.2 ms, HUD untouched, no ReShade).", "Graphics", new[] { "default", "Off", "Vice", "Noir", "Sunset", "Bleach", "Clean", "Neon", "Gold" }),
+            new SettingDef("color_filter_strength", "Filter Strength", "Blend strength of the active Game Filter.", "Graphics", new[] { "default", "25%", "50%", "75%", "100%" }),
+            new SettingDef("filter_vibrance", "Vibrance", "Skin-safe luminance-preserving vibrance (-20% to +40%).", "Graphics", new[] { "default", "-20%", "-10%", "0%", "+10%", "+20%", "+30%", "+40%" }),
+            new SettingDef("filter_contrast", "Contrast", "Filmic contrast with highlight/shadow protection.", "Graphics", new[] { "default", "-15%", "-10%", "-5%", "0%", "+5%", "+10%", "+15%", "+20%", "+25%" }),
+            new SettingDef("filter_sharpen", "Filter Sharpen", "CAS-lite edge sharpening on scene plane only.", "Graphics", new[] { "default", "off", "0.1", "0.2", "0.3", "0.4", "0.5" }),
+            new SettingDef("ray_reconstruction", "DLSS Ray Reconstruction", "Opt-in DLSS RR (requires RTX + bin\\dlss\\nvngx_dlssd.dll).", "Graphics", SWITCH),
+            new SettingDef("rr_preset", "DLSS RR Preset", "Ray Reconstruction model preset (F default, E, or D).", "Graphics", new[] { "default", "F", "E", "D" }),
             new SettingDef("exposure", "Exposure (EV)", "Brightness adjustment in stops.", "Graphics", new[] { "default", "-2.0", "-1.5", "-1.0", "-0.75", "-0.5", "-0.25", "0.0", "+0.25", "+0.5", "+0.75", "+1.0", "+1.5", "+2.0" }),
             new SettingDef("gamma", "Gamma", "Display gamma (default 15).", "Graphics", new[] { "default", "0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30" }),
             new SettingDef("first_person", "First-Person View", "Enable first-person mode (or F7 in-game).", "Graphics", SWITCH),
@@ -546,6 +561,10 @@ namespace DaruLauncher
         public string FrameGenerator = "Auto";
         public string Reflex = "Auto";
         public bool Reflex2 = false;
+        public bool DlssRr = false;
+        public string DlssRrPreset = "F";
+        public bool DiscordRpc = true;
+        public string DiscordAppId = "";
         public string Sharpening = "0.4";
         public string Prompts = "auto";
         public string ControlsMode = "auto";
@@ -574,6 +593,7 @@ namespace DaruLauncher
         public static string NormalizeVramMode(string v)
         {
             if (string.Equals(v, "4 GB", StringComparison.OrdinalIgnoreCase) || string.Equals(v, "4gb", StringComparison.OrdinalIgnoreCase)) return "4 GB";
+            if (string.Equals(v, "936p", StringComparison.OrdinalIgnoreCase)) return "936p";
             if (string.Equals(v, "6 GB", StringComparison.OrdinalIgnoreCase) || string.Equals(v, "6gb", StringComparison.OrdinalIgnoreCase)) return "6 GB";
             if (string.Equals(v, "Off", StringComparison.OrdinalIgnoreCase) || string.Equals(v, "0", StringComparison.OrdinalIgnoreCase)) return "Off";
             return "Auto";
@@ -646,6 +666,10 @@ namespace DaruLauncher
                         case "frame_generator": c.FrameGenerator = v; break;
                         case "reflex": c.Reflex = v.Equals("auto", StringComparison.OrdinalIgnoreCase) ? "Auto" : v.ToLowerInvariant(); break;
                         case "reflex2": c.Reflex2 = b; break;
+                        case "dlss_rr": c.DlssRr = b; break;
+                        case "dlss_rr_preset": c.DlssRrPreset = (v == "D" || v == "E" || v == "F") ? v : "F"; break;
+                        case "discord_rpc": c.DiscordRpc = b; break;
+                        case "discord_app_id": c.DiscordAppId = v; break;
                         case "sharpening": c.Sharpening = (v == "0" ? "off" : (v == "1" ? "0.5" : v)); break;
                         case "prompts": c.Prompts = v; break;
                         case "controls_mode": c.ControlsMode = (v == "mnk" || v == "pad") ? v : "auto"; break;
@@ -700,6 +724,10 @@ namespace DaruLauncher
             sb.AppendLine("frame_generator = " + FrameGenerator);
             sb.AppendLine("reflex = " + Reflex);
             sb.AppendLine("reflex2 = " + (Reflex2 ? "1" : "0"));
+            sb.AppendLine("dlss_rr = " + (DlssRr ? "1" : "0"));
+            sb.AppendLine("dlss_rr_preset = " + DlssRrPreset);
+            sb.AppendLine("discord_rpc = " + (DiscordRpc ? "1" : "0"));
+            if (!string.IsNullOrEmpty(DiscordAppId)) sb.AppendLine("discord_app_id = " + DiscordAppId);
             sb.AppendLine("sharpening = " + Sharpening);
             sb.AppendLine("prompts = " + Prompts);
             sb.AppendLine("controls_mode = " + ControlsMode);
@@ -788,7 +816,10 @@ namespace DaruLauncher
                 "language", "resolution", "frame_rate", "upscaler", "upscaler_mode", "upscaler_sharpening",
                 "hud_placement", "hud_scale", "exposure", "frame_generation", "frame_generator", "reflex",
                 "texture_detail", "nvapi_cvv", "first_person", "scaling_mode", "taa", "motion_blur",
-                "motion_blur_limit", "motion_blur_scale", "gamma", "sync_interval"
+                "motion_blur_limit", "motion_blur_scale", "gamma", "sync_interval",
+                "crowd_density", "traffic_density", "depth_of_field", "vignette", "film_grain",
+                "chromatic_aberration", "lens_flares", "color_filter", "color_filter_strength",
+                "filter_vibrance", "filter_contrast", "filter_sharpen", "ray_reconstruction", "rr_preset"
             };
 
             Dictionary<string, string> merged = Load(iniPath);
@@ -1502,7 +1533,7 @@ namespace DaruLauncher
     // ========================================================================
     class LauncherForm : Form
     {
-        private const string AppVersion = "1.0.1";
+        private const string AppVersion = "1.1.0";
         private readonly string _larpRoot, _configPath;
         private readonly NativeApi.GpuInfo _gpu;
         private readonly Size _nativeRes;
@@ -1612,9 +1643,10 @@ namespace DaruLauncher
 
         // Display & Upscaling Controls
         private SegmentedControl _segUpscaler, _segReflex;
-        private ModernDropdown _ddScale, _ddDlssPreset, _ddFgGen, _ddFgBackend, _ddSharpening;
+        private ModernDropdown _ddScale, _ddDlssPreset, _ddFgGen, _ddFgBackend, _ddSharpening, _ddRrPreset;
         private AccentButton _btnDlDlss, _btnDlFsr, _btnDlXess, _btnDlReflex, _btnDlReflex2;
-        private ToggleSwitch _tgReflex2;
+        private ToggleSwitch _tgReflex2, _tgDlssRr, _tgDiscordRpc;
+        private TextBox _txtDiscordAppId;
         private Label _lblUpscalerRuntimeState;
         private SettingRowPanel _upFgBackendRow;
 
@@ -1673,7 +1705,7 @@ namespace DaruLauncher
 
             Shown += (s, e) => { _btnPlay.Focus(); StartNvHeapCheckAsync(); CheckForUpdatesAsync(false); if (!_cfg.HideWelcomeGuide) ShowWelcomeGuide(); };
             Activated += (s, e) => { if (GetFreeDiskGb(_larpRoot) != _lastCheckedFreeDiskGb) RefreshReadiness(); };
-            FormClosing += (s, e) => { StopHidingPreloadWindow(); StopDiskWatchTimer(); if (_activeKind == "preload" && _activeProc != null) { try { if (!_activeProc.HasExited) StopActiveProcess(); } catch { } } RestoreDisplayIfSwitched(); CloseLogWriter(); };
+            FormClosing += (s, e) => { StopHidingPreloadWindow(); StopDiskWatchTimer(); DiscordRpcClient.Clear(); if (_activeKind == "preload" && _activeProc != null) { try { if (!_activeProc.HasExited) StopActiveProcess(); } catch { } } RestoreDisplayIfSwitched(); CloseLogWriter(); };
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -2022,17 +2054,20 @@ namespace DaruLauncher
             presetBar.Dock = DockStyle.Bottom;
             Label lblPreset = new Label { Text = "Quick Presets", UseMnemonic = false, Location = P(16, 14), AutoSize = true, Font = new Font("Segoe UI", 9.0f, FontStyle.Bold) };
             _titleLabels.Add(lblPreset);
-            Label lblPresetNote = new Label { Text = "Built for 4 GB & 6 GB VRAM GPUs  \u00B7  Always Fast Compile Shaders before first launch", UseMnemonic = false, Location = P(122, 15), Size = Z(440, 18), AutoEllipsis = true, Font = new Font("Segoe UI", 7.8f) };
+            Label lblPresetNote = new Label { Text = "4 GB / 936p Cinematic / 6 GB  \u00B7  Fast Compile Shaders before first launch", UseMnemonic = false, Location = P(122, 15), Size = Z(360, 18), AutoEllipsis = true, Font = new Font("Segoe UI", 7.8f) };
             _mutedLabels.Add(lblPresetNote);
-            AccentButton bPlay4 = new AccentButton("Apply 4 GB") { Size = Z(92, 28), Location = P(634, 10) };
+            AccentButton bPlay4 = new AccentButton("Apply 4 GB") { Size = Z(92, 28), Location = P(530, 10) };
+            AccentButton bPlay936 = new AccentButton("Apply 936p") { Size = Z(96, 28), Location = P(628, 10) };
             AccentButton bPlay6 = new AccentButton("Apply 6 GB") { Size = Z(92, 28), Location = P(732, 10) };
             bPlay4.Click += (s, e) => ApplyVramPresetWithSummary("4 GB");
+            bPlay936.Click += (s, e) => ApplyVramPresetWithSummary("936p");
             bPlay6.Click += (s, e) => ApplyVramPresetWithSummary("6 GB");
-            presetBar.Controls.AddRange(new Control[] { lblPreset, lblPresetNote, bPlay4, bPlay6 });
+            presetBar.Controls.AddRange(new Control[] { lblPreset, lblPresetNote, bPlay4, bPlay936, bPlay6 });
             presetBar.Resize += (s, e) =>
             {
                 bPlay6.Left = presetBar.ClientSize.Width - bPlay6.Width - S(14);
-                bPlay4.Left = bPlay6.Left - bPlay4.Width - S(8);
+                bPlay936.Left = bPlay6.Left - bPlay936.Width - S(8);
+                bPlay4.Left = bPlay936.Left - bPlay4.Width - S(8);
                 lblPresetNote.Width = Math.Max(S(80), bPlay4.Left - lblPresetNote.Left - S(10));
             };
 
@@ -2244,6 +2279,11 @@ namespace DaruLauncher
             _ddFgBackend = new ModernDropdown(new[] { "Auto", "dlss", "dlss-mfg", "mvfg", "fsr", "xess", "ditto" }, _dpi, 155);
             _segReflex = new SegmentedControl(new[] { "Auto", "off", "on", "boost" }, _dpi);
             _tgReflex2 = new ToggleSwitch(_dpi);
+            _tgDlssRr = new ToggleSwitch(_dpi);
+            _ddRrPreset = new ModernDropdown(new[] { "F", "E", "D" }, _dpi, 110);
+            _tgDiscordRpc = new ToggleSwitch(_dpi);
+            _txtDiscordAppId = new TextBox { Width = S(180), BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 8.8f) };
+            _txtDiscordAppId.HandleCreated += (s, e) => NativeApi.SetCueBanner(_txtDiscordAppId, "Discord App ID (optional)");
             _ddSharpening = new ModernDropdown(new[] { "off", "0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1.0" }, _dpi, 140);
 
             _segConsole = new SegmentedControl(new[] { "series-s", "series-x" }, _dpi);
@@ -2272,10 +2312,14 @@ namespace DaruLauncher
             flp.Controls.Add(_upFgBackendRow);
             AddRow(flp, "NVIDIA Reflex", "Standard low-latency mode (download via Setup -> Reflex). Auto = ON with Frame Gen.", _segReflex);
             AddRow(flp, "NVIDIA Reflex 2 (Latewarp)", "Requires nvngx_latewarp.dll in bin\\streamline\\ + future larp.exe Frame Warp support (AMER #52 / #38).", _tgReflex2);
+            AddRow(flp, "DLSS Ray Reconstruction (Opt-in)", "Default OFF. Uses bin\\dlss\\nvngx_dlssd.dll (~46 MiB, Setup -> DLSS). Falls back to DLSS SR if missing.", _tgDlssRr);
+            AddRow(flp, "DLSS RR Preset", "Ray Reconstruction model preset (F default, E, or D).", _ddRrPreset);
+            AddRow(flp, "Discord Rich Presence", "Show 'Playing GTA VI' on Discord while larp.exe runs (requires your Discord Application ID below).", _tgDiscordRpc);
+            AddRow(flp, "Discord Application ID", "Free App ID from discord.com/developers/applications (art key: daru_logo). Blank = RPC idle.", _txtDiscordAppId);
             AddRow(flp, "Sharpening", "Post-upscale sharpening strength.", _ddSharpening);
 
-            AddRow(flp, "4 GB VRAM Preset (Tuned)", "ON: Series S + Stream Auto + scale <=0.58 + DLSS L + XeSS 2x + 1 level down tex + low raymarch/sun atlas.", _tgOpt4Gb);
-            AddRow(flp, "6 GB VRAM Preset (Tuned)", "ON: Series S + Stream Auto + scale <=0.667 + DLSS L + XeSS 2x + full tex + Tier-A + half-res UI.", _tgOpt6Gb);
+            AddRow(flp, "4 GB VRAM Preset (Tuned)", "ON: 720p + Series S + scale 0.50 + DLSS L + XeSS 2x + REFLEX_WITH_XEFG + 1 level down tex + low RT/water.", _tgOpt4Gb);
+            AddRow(flp, "6 GB VRAM Preset (Tuned)", "ON: 720p + Series S + scale <=0.667 + DLSS K + XeSS 2x + full tex + Tier-A + half-res UI.", _tgOpt6Gb);
             AddRow(flp, "Console Profile", "Emulated console target (Series S recommended on 4 / 6 GB VRAM).", _segConsole);
             AddRow(flp, "Display Mode", "Borderless, fullscreen, or windowed.", _segDisplayMode);
             AddRow(flp, "Anisotropic Filtering", "Texture sharpness at oblique angles (0 = default).", _segForceAf);
@@ -2312,6 +2356,10 @@ namespace DaruLauncher
                 _cfg.StrictTiledAlias = _tgStrictAlias.Checked;
                 _cfg.Reflex = _segReflex.SelectedValue;
                 _cfg.Reflex2 = _tgReflex2.Checked;
+                _cfg.DlssRr = _tgDlssRr.Checked;
+                _cfg.DlssRrPreset = _ddRrPreset.SelectedValue;
+                _cfg.DiscordRpc = _tgDiscordRpc.Checked;
+                _cfg.DiscordAppId = _txtDiscordAppId.Text.Trim();
                 _cfg.Sharpening = _ddSharpening.SelectedValue;
 
                 _loadingUi = true;
@@ -2352,6 +2400,22 @@ namespace DaruLauncher
                 sync(s, e);
             };
             _ddSharpening.SelectedChanged += sync;
+            _tgDlssRr.CheckedChanged += (s, e) =>
+            {
+                if (_loadingUi) return;
+                if (_tgDlssRr.Checked && !File.Exists(Path.Combine(_larpRoot, @"bin\dlss\nvngx_dlssd.dll")))
+                {
+                    DialogResult dl = MessageBox.Show(
+                        "DLSS Ray Reconstruction needs bin\\dlss\\nvngx_dlssd.dll (~46 MiB, optional).\n\n" +
+                        "Download it now via Setup -> DLSS? (Already-verified DLSS files are skipped.)",
+                        "Daru \u2014 DLSS Ray Reconstruction", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                    if (dl == DialogResult.Yes) { PromptAndDownloadDlss(); }
+                }
+                sync(s, e);
+            };
+            _ddRrPreset.SelectedChanged += sync;
+            _tgDiscordRpc.CheckedChanged += sync;
+            _txtDiscordAppId.TextChanged += sync;
             _tgOpt4Gb.CheckedChanged += (s, e) => { if (!_loadingUi) ApplyVramToggle("4 GB", _tgOpt4Gb.Checked); };
             _tgOpt6Gb.CheckedChanged += (s, e) => { if (!_loadingUi) ApplyVramToggle("6 GB", _tgOpt6Gb.Checked); };
             _tgRt.CheckedChanged += (s, e) => { if (!_loadingUi) ApplyRayTracingToggle(_tgRt.Checked); };
@@ -2411,13 +2475,15 @@ namespace DaruLauncher
             _txtAdvSearch.HandleCreated += (s, e) => NativeApi.SetCueBanner(_txtAdvSearch, "Search engine settings...");
             _txtAdvSearch.TextChanged += (s, e) => FilterAdvanced();
 
-            AccentButton bReset = new AccentButton("Reset Graphics") { Location = P(320, 2), Size = Z(116, 32) };
-            AccentButton bRestore = new AccentButton("Restore Backup") { Location = P(444, 2), Size = Z(120, 32) };
-            AccentButton bIni4Gb = new AccentButton("4 GB Preset") { Location = P(572, 2), Size = Z(98, 32) };
-            AccentButton bIni6Gb = new AccentButton("6 GB Preset") { Location = P(678, 2), Size = Z(98, 32) };
+            AccentButton bReset = new AccentButton("Reset Graphics") { Location = P(320, 2), Size = Z(108, 32) };
+            AccentButton bRestore = new AccentButton("Restore Backup") { Location = P(434, 2), Size = Z(110, 32) };
+            AccentButton bIni4Gb = new AccentButton("4 GB Preset") { Location = P(550, 2), Size = Z(86, 32) };
+            AccentButton bIni936 = new AccentButton("936p Preset") { Location = P(642, 2), Size = Z(86, 32) };
+            AccentButton bIni6Gb = new AccentButton("6 GB Preset") { Location = P(734, 2), Size = Z(86, 32) };
             bReset.Click += (s, e) => ResetAllIniDefaults();
             bRestore.Click += (s, e) => RestoreIniBackup();
             bIni4Gb.Click += (s, e) => ApplyVramPresetWithSummary("4 GB");
+            bIni936.Click += (s, e) => ApplyVramPresetWithSummary("936p");
             bIni6Gb.Click += (s, e) => ApplyVramPresetWithSummary("6 GB");
 
             string[] cats = { "All", "Shadows", "Lighting", "World", "Textures", "Modified" };
@@ -2885,6 +2951,7 @@ namespace DaruLauncher
         private string EffectiveVramMode()
         {
             if (string.Equals(_cfg.VramMode, "4 GB", StringComparison.OrdinalIgnoreCase)) return "4 GB";
+            if (string.Equals(_cfg.VramMode, "936p", StringComparison.OrdinalIgnoreCase)) return "936p";
             if (string.Equals(_cfg.VramMode, "6 GB", StringComparison.OrdinalIgnoreCase)) return "6 GB";
             if (string.Equals(_cfg.VramMode, "Off", StringComparison.OrdinalIgnoreCase)) return "Off";
             return _gpu.RecommendedVramMode;
@@ -2913,6 +2980,8 @@ namespace DaruLauncher
             if (eff == "Off") return autoTag + "VRAM Preset OFF";
             string scale = string.IsNullOrEmpty(_cfg.UpscalerScale) ? "?" : _cfg.UpscalerScale;
             string cons = string.Equals(_cfg.Console, "series-x", StringComparison.OrdinalIgnoreCase) ? "Series X" : "Series S";
+            if (eff == "936p")
+                return autoTag + "936p: " + cons + " \u00B7 Auto \u00B7 " + scale;
             if (eff == "4 GB")
             {
                 string s4 = autoTag + "4 GB: " + cons + " \u00B7 Auto \u00B7 " + scale;
@@ -2928,6 +2997,8 @@ namespace DaruLauncher
             if (eff == "Off") return "OFF";
             string cons = string.Equals(_cfg.Console, "series-x", StringComparison.OrdinalIgnoreCase) ? "Series X" : "Series S";
             string scale = string.IsNullOrEmpty(_cfg.UpscalerScale) ? "?" : _cfg.UpscalerScale;
+            if (eff == "936p")
+                return cons + "\n936p \u00B7 " + scale;
             if (eff == "4 GB")
             {
                 return cons + "\nAuto \u00B7 " + scale + (Is4GbPackageIntact() ? "" : " *");
@@ -3079,6 +3150,10 @@ namespace DaruLauncher
                 _ddFgBackend.SelectedValue = _cfg.FrameGenerator;
                 _segReflex.SelectedValue = _cfg.Reflex;
                 if (_tgReflex2 != null) _tgReflex2.Checked = _cfg.Reflex2;
+                if (_tgDlssRr != null) _tgDlssRr.Checked = _cfg.DlssRr;
+                if (_ddRrPreset != null) _ddRrPreset.SelectedValue = string.IsNullOrEmpty(_cfg.DlssRrPreset) ? "F" : _cfg.DlssRrPreset;
+                if (_tgDiscordRpc != null) _tgDiscordRpc.Checked = _cfg.DiscordRpc;
+                if (_txtDiscordAppId != null && _txtDiscordAppId.Text != _cfg.DiscordAppId) _txtDiscordAppId.Text = _cfg.DiscordAppId ?? "";
                 _ddSharpening.SelectedValue = _cfg.Sharpening;
 
                 _tgOpt4Gb.Checked = (effVramSync == "4 GB");
@@ -3648,26 +3723,31 @@ namespace DaruLauncher
                 string newEff = EffectiveVramMode();
                 _cfg.Optimize4GbVram = (newEff == "4 GB");
                 _cfg.Optimize6GbVram = (newEff == "6 GB");
-                if (newEff == "4 GB" || newEff == "6 GB")
+                if (newEff == "4 GB" || newEff == "936p" || newEff == "6 GB")
                 {
                     bool is4 = (newEff == "4 GB");
+                    bool is936 = (newEff == "936p");
                     _cfg.Console = "series-s";
                     _cfg.StreamBudget = "Auto"; // Never force a hard low stream budget (avoids polygon NPCs/streets).
-                    double maxScale = is4 ? 0.5801 : 0.6671;
-                    double sc = ParseScale(_cfg.UpscalerScale);
-                    if (sc <= 0.0 || sc > maxScale) _cfg.UpscalerScale = is4 ? "0.58" : "0.667";
+                    if (is4 || is936)
+                        _cfg.UpscalerScale = "0.50";
+                    else
+                    {
+                        double sc = ParseScale(_cfg.UpscalerScale);
+                        if (sc <= 0.0 || sc > 0.6671) _cfg.UpscalerScale = "0.667";
+                    }
                     _cfg.FpsCap = "60";
                     _cfg.ForceAf = "8";
-                    _cfg.Sharpening = "0.4";
+                    _cfg.Sharpening = is936 ? "off" : "0.4";
                     if (!_cfg.GtxMode && _gpu.IsNvidia && !string.Equals(_cfg.Upscaler, "off", StringComparison.OrdinalIgnoreCase))
                     {
-                        _cfg.DlssPreset = "K";
+                        _cfg.DlssPreset = (is4 || is936) ? "L" : "K";
                         _cfg.Reflex = "boost";
                     }
                     _cfg.FrameGen = "2x";
                     _cfg.FrameGenerator = _cfg.GtxMode ? "fsr" : "xess";
                     _cfg.NoTearing = false;
-                    if (_cfg.GtxMode) _cfg.GtxVram = newEff;
+                    if (_cfg.GtxMode) _cfg.GtxVram = is936 ? "4 GB" : newEff;
 
                     string iniPath = GameSettingsIni.GetPath(_larpRoot);
                     if (File.Exists(iniPath))
@@ -3706,25 +3786,95 @@ namespace DaruLauncher
         private static void WriteVramRecommendedIni(string iniPath, string tier)
         {
             bool is4 = string.Equals(tier, "4 GB", StringComparison.OrdinalIgnoreCase);
+            bool is936 = string.Equals(tier, "936p", StringComparison.OrdinalIgnoreCase);
             Directory.CreateDirectory(Path.GetDirectoryName(iniPath));
-            GameSettingsIni.SetSingleKey(iniPath, "texture_detail", is4 ? "1 level down" : "full");
-            GameSettingsIni.SetSingleKey(iniPath, "object_detail_distance", "0.5");
-            GameSettingsIni.SetSingleKey(iniPath, "grass_lod", "0.5");
-            GameSettingsIni.SetSingleKey(iniPath, "motion_blur", "off");
-            GameSettingsIni.SetSingleKey(iniPath, "directional_shadow_quality", is4 ? "low" : "medium");
-            GameSettingsIni.SetSingleKey(iniPath, "local_shadow_quality", "low");
-            GameSettingsIni.SetSingleKey(iniPath, "global_illumination_quality", "medium");
-            GameSettingsIni.SetSingleKey(iniPath, "volumetrics_quality", "low");
-            GameSettingsIni.SetSingleKey(iniPath, "bvh_quality", "low");
-            GameSettingsIni.SetSingleKey(iniPath, "rt_directional_shadows", "low");
-            GameSettingsIni.SetSingleKey(iniPath, "rt_local_shadows", "low");
-            GameSettingsIni.SetSingleKey(iniPath, "rt_lod_light_shadows", "off");
+            var kv = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (is936)
+            {
+                // Matches AMER_v6.0.1_Cinematic_Pack/data-custom-936p/7952987A/settings.ini
+                kv["texture_detail"] = "1 level down";
+                kv["first_person"] = "off";
+                kv["motion_blur"] = "on";
+                kv["depth_of_field"] = "on";
+                kv["vignette"] = "on";
+                kv["film_grain"] = "on";
+                kv["chromatic_aberration"] = "off";
+                kv["lens_flares"] = "on";
+                kv["color_filter"] = "Off";
+                kv["traffic_density"] = "75%";
+                kv["crowd_density"] = "75%";
+                kv["object_detail_distance"] = "0.5";
+                kv["rt_local_shadows"] = "low";
+                kv["rt_lod_light_shadows"] = "off";
+                kv["bvh_quality"] = "low";
+                kv["rt_directional_shadows"] = "low";
+            }
+            else if (is4)
+            {
+                // Matches DARU_720p_RTX2050_3050_Pack/data/7952987A/settings.ini
+                kv["texture_detail"] = "1 level down";
+                kv["motion_blur"] = "off";
+                kv["grass_lod"] = "0.5";
+                kv["rt_dynamic_shadows"] = "off";
+                kv["rt_lod_light_shadows"] = "off";
+                kv["rt_local_shadows"] = "low";
+                kv["rt_directional_shadows"] = "low";
+                kv["bvh_quality"] = "low";
+                kv["directional_shadow_quality"] = "low";
+                kv["local_shadow_quality"] = "low";
+                kv["shadow_soft_shadows"] = "low";
+                kv["shadow_alpha_shadow_quality"] = "low";
+                kv["shadow_grass_shadows"] = "low";
+                kv["shadow_long_shadows"] = "off";
+                kv["shadow_particle_shadows"] = "off";
+                kv["global_illumination_quality"] = "medium";
+                kv["lighting_quality"] = "low";
+                kv["volumetrics_quality"] = "low";
+                kv["volumetrics_lighting_quality"] = "low";
+                kv["subsurface_scatter_quality"] = "low";
+                kv["ssro_sample_count"] = "1";
+                kv["alpha_transmission"] = "low";
+                kv["particle_quality"] = "low";
+                kv["decal_quality"] = "low";
+                kv["tree_quality"] = "low";
+                kv["hair_simulation_quality"] = "low";
+                kv["fur_display_quality"] = "low";
+                kv["hair_gpu_memory_budget"] = "low";
+                kv["reflection_quality"] = "low";
+                kv["mirror_quality"] = "low";
+                kv["water_quality"] = "low";
+                kv["water_lighting_quality"] = "low";
+                kv["water_reflection_ssr"] = "off";
+                kv["water_reflection_res_x"] = "256";
+                kv["water_reflection_res_y"] = "128";
+                kv["water_simulation_quality"] = "low";
+                kv["water_surface_wave_sim_quality"] = "low";
+                kv["water_tessellation_quality"] = "low";
+            }
+            else
+            {
+                kv["texture_detail"] = "full";
+                kv["object_detail_distance"] = "0.5";
+                kv["grass_lod"] = "0.5";
+                kv["motion_blur"] = "off";
+                kv["directional_shadow_quality"] = "medium";
+                kv["local_shadow_quality"] = "low";
+                kv["global_illumination_quality"] = "medium";
+                kv["volumetrics_quality"] = "low";
+                kv["bvh_quality"] = "low";
+                kv["rt_directional_shadows"] = "low";
+                kv["rt_local_shadows"] = "low";
+                kv["rt_lod_light_shadows"] = "off";
+            }
+            GameSettingsIni.Save(iniPath, kv);
         }
 
         private void ApplyVramPresetWithSummary(string tier)
         {
-            _cfg.Resolution = "1280x720";
-            if (_qRes != null) _qRes.SelectedValue = "1280x720";
+            bool is936 = string.Equals(tier, "936p", StringComparison.OrdinalIgnoreCase);
+            string targetRes = is936 ? "1664x936" : "1280x720";
+            _cfg.Resolution = targetRes;
+            if (_qRes != null) _qRes.SelectedValue = targetRes;
             if (!_cfg.GtxMode && _gpu.IsNvidia && !_gpu.IsGtx16 && !_gpu.IsLegacyNoMesh) _cfg.Upscaler = "dlss";
             else _cfg.Upscaler = "fsr";
             if (_qUpscaler != null) _qUpscaler.SelectedValue = _cfg.Upscaler;
@@ -3733,21 +3883,28 @@ namespace DaruLauncher
             string iniPath = GameSettingsIni.GetPath(_larpRoot);
             WriteVramRecommendedIni(iniPath, tier);
             LoadIniRows();
-            string msg = string.Equals(tier, "4 GB", StringComparison.OrdinalIgnoreCase)
-                ? "Applied tuned 4 GB VRAM preset (verified flicker-free, 23-33 base / 46-50 XeSS 2x):\n\n" +
-                  "- 1280x720, Series S, Stream Budget Auto (never low-capped)\n" +
-                  "- DLSS Preset K (scale 0.58), Sharpening 0.4, AF 8x\n" +
-                  "- XeSS FG 2x, Reflex Boost, FPS Cap 60, no_tearing = 0\n" +
-                  "- texture_detail = 1 level down, object/grass = 0.5, motion blur off\n" +
-                  "- GI = medium; sun/local shadows, volumetrics, BVH, RT shadows = low\n" +
-                  "- Env: LARP_TIER_A_TUNE=1, LARP_UI_HALF=1, stock sun_atlas (1280) & vol_raymarch"
-                : "Applied tuned 6 GB VRAM preset (from RTX 3050 6 GB + flicker-free K/GI logs):\n\n" +
+            string msg = is936
+                ? "Applied 936p Cinematic preset (higher sharpness & filmic look):\n\n" +
+                  "- 1664x936, Series S, DLSS 0.50 Preset L, Sharp 0, AF 8x\n" +
+                  "- XeSS FG 2x, FG_TURN_RESET=8, Reflex Boost + REFLEX_WITH_XEFG=1, Cap 60\n" +
+                  "- texture_detail = 1 level down, crowd/traffic = 75%, object_detail = 0.5\n" +
+                  "- Cinematic FX: motion blur, DoF, vignette, film grain, lens flares ON\n" +
+                  "- Env: TIER_A_TUNE=1, UI_HALF=1, VOL_RAYMARCH_LOW=1, SUN_ATLAS=1024"
+                : string.Equals(tier, "4 GB", StringComparison.OrdinalIgnoreCase)
+                ? "Applied 4 GB VRAM preset (DARU 720p Universal RTX 2050/3050 Pack):\n\n" +
+                  "- 1280x720, Series S, Stream Budget Auto, auto dstorage cache (up to 12 GB)\n" +
+                  "- DLSS Preset L (scale 0.50), Sharpening 0.4, AF 8x\n" +
+                  "- XeSS FG 2x, FG_TURN_RESET=8, Reflex Boost + REFLEX_WITH_XEFG=1, Cap 60\n" +
+                  "- texture_detail = 1 level down, motion blur off, grass_lod = 0.5\n" +
+                  "- Low RT/shadows/volumetrics/water/lighting/hair; GI = medium\n" +
+                  "- Env: TIER_A_TUNE=1, UI_HALF=1, VOL_RAYMARCH_LOW=1, SUN_ATLAS=1024"
+                : "Applied tuned 6 GB VRAM preset (from RTX 3050 6 GB logs):\n\n" +
                   "- 1280x720, Series S, Stream Budget Auto\n" +
                   "- DLSS Preset K (scale 0.667), Sharpening 0.4, AF 8x\n" +
                   "- XeSS FG 2x, Reflex Boost, FPS Cap 60, no_tearing = 0\n" +
                   "- texture_detail = full, object/grass = 0.5, motion blur off\n" +
                   "- Sun shadows & GI = medium; local/volumetrics/BVH/RT shadows = low";
-            MessageBox.Show(msg, "Daru — " + tier + " Preset Applied", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(msg, "Daru \u2014 " + tier + " Preset Applied", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void ShowPagefileGuide()
@@ -4122,15 +4279,26 @@ namespace DaruLauncher
             env["LARP_DRIVER_CACHE_QUIET"] = "1";
             env["LARP_ASYNC_RESIDENT"] = "1";
             string effVram = EffectiveVramMode();
-            if (effVram == "4 GB" || effVram == "6 GB")
+            if (effVram == "4 GB" || effVram == "936p" || effVram == "6 GB")
             {
                 env["LARP_TIER_A_TUNE"] = "1";
                 env["LARP_UI_HALF"] = "1";
                 env["LARP_FG_TURN_RESET"] = "8";
+                if (effVram == "4 GB" || effVram == "936p")
+                {
+                    env["LARP_VOL_RAYMARCH_LOW"] = "1";
+                    env["LARP_SUN_ATLAS"] = "1024";
+                    env["LARP_REFLEX_WITH_XEFG"] = "1";
+                }
             }
             else
             {
                 env["LARP_UI_HALF"] = "0";
+            }
+            if (_cfg.DlssRr && _gpu.IsNvidia && File.Exists(Path.Combine(_larpRoot, @"bin\dlss\nvngx_dlssd.dll")) && IsEffectiveRtOn())
+            {
+                env["LARP_RR"] = "1";
+                if (!string.IsNullOrEmpty(_cfg.DlssRrPreset)) env["LARP_RR_PRESET"] = _cfg.DlssRrPreset;
             }
             if (_cfg.StrictTiledAlias) env["LARP_TILED_STRICT_ALIAS"] = "1";
             if (_cfg.HdrOutput) env["LARP_HDR"] = "1";
@@ -4305,6 +4473,8 @@ namespace DaruLauncher
                 _activeProc.BeginErrorReadLine();
 
                 SetRunningUiState(true, precompile);
+                if (!precompile && _cfg.DiscordRpc)
+                    DiscordRpcClient.SetPlaying(_cfg.DiscordAppId, string.Format("{0} \u00B7 {1}", res, effVram == "Off" ? "Custom" : effVram), _cfg.FrameGen == "off" ? "Native" : ("FG " + _cfg.FrameGen));
                 if (precompile) StartHidingPreloadWindow();
                 if (_cfg.AfterLaunch == "minimize" && !precompile) { WindowState = FormWindowState.Minimized; NativeApi.TrimWorkingSet(); }
             }
@@ -4394,6 +4564,7 @@ namespace DaruLauncher
                         _activeProc = null;
                         try { if (endedProc != null) endedProc.Dispose(); } catch { }
                         SetRunningUiState(false, false);
+                        DiscordRpcClient.Clear();
                         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
                         RefreshReadiness();
                         if (code != 0) _lblHeroStatus.Text = string.Format("Exited with code {0} (see Logs)", code);
@@ -5554,6 +5725,7 @@ namespace DaruLauncher
         private static readonly FileItem[] DlssItems = new[]
         {
             new FileItem(DlssBase + "/lib/Windows_x86_64/rel/nvngx_dlss.dll", @"bin\dlss", "nvngx_dlss.dll", "D00B5B0AB29C3CA101B70C3A5ECB3A01B7EF33766A3383A28A18623083E6123E"),
+            new FileItem(DlssBase + "/lib/Windows_x86_64/rel/nvngx_dlssd.dll", @"bin\dlss", "nvngx_dlssd.dll", "B49435AE346F227FEAFE7BBE937D88277EA0EE7323975EC06488F377FDB46CEE"),
             new FileItem(DlssBase + "/LICENSE.txt", @"bin\dlss", "LICENSE.txt", "D4216E39EBEF5F9B50A6712EBB37BEEB5379862A67733A9999C651F21592AAF0")
         };
 
@@ -5863,6 +6035,113 @@ namespace DaruLauncher
         private static void SafeDelete(string path)
         {
             try { if (File.Exists(path)) File.Delete(path); } catch { }
+        }
+    }
+
+    // Minimal zero-dependency Discord Rich Presence IPC client (named pipe discord-ipc-0..9).
+    static class DiscordRpcClient
+    {
+        private static readonly object _lock = new object();
+        private static NamedPipeClientStream _pipe;
+        private static string _activeAppId;
+
+        private static string JsonEsc(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            return s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "").Replace("\n", " ");
+        }
+
+        private static void SendFrame(NamedPipeClientStream p, int op, string json)
+        {
+            byte[] payload = Encoding.UTF8.GetBytes(json);
+            byte[] frame = new byte[8 + payload.Length];
+            Buffer.BlockCopy(BitConverter.GetBytes(op), 0, frame, 0, 4);
+            Buffer.BlockCopy(BitConverter.GetBytes(payload.Length), 0, frame, 4, 4);
+            Buffer.BlockCopy(payload, 0, frame, 8, payload.Length);
+            p.Write(frame, 0, frame.Length);
+            p.Flush();
+        }
+
+        private static bool IsValidAppId(string appId)
+        {
+            if (string.IsNullOrEmpty(appId) || appId.Length < 10) return false;
+            foreach (char c in appId) if (c < '0' || c > '9') return false;
+            return true;
+        }
+
+        public static void SetPlaying(string appId, string details, string state)
+        {
+            if (!IsValidAppId(appId)) return;
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                lock (_lock)
+                {
+                    try
+                    {
+                        if (_pipe == null || !_pipe.IsConnected || !string.Equals(_activeAppId, appId, StringComparison.Ordinal))
+                        {
+                            CloseLocked();
+                            for (int i = 0; i < 10; i++)
+                            {
+                                NamedPipeClientStream cand = null;
+                                try
+                                {
+                                    cand = new NamedPipeClientStream(".", "discord-ipc-" + i, PipeDirection.InOut);
+                                    cand.Connect(150);
+                                    SendFrame(cand, 0, "{\"v\":1,\"client_id\":\"" + appId + "\"}");
+                                    byte[] hdr = new byte[8];
+                                    if (cand.Read(hdr, 0, 8) == 8)
+                                    {
+                                        int len = BitConverter.ToInt32(hdr, 4);
+                                        if (len > 0 && len < 65536) { byte[] buf = new byte[len]; cand.Read(buf, 0, len); }
+                                    }
+                                    _pipe = cand;
+                                    _activeAppId = appId;
+                                    break;
+                                }
+                                catch { try { if (cand != null) cand.Dispose(); } catch { } }
+                            }
+                        }
+                        if (_pipe == null || !_pipe.IsConnected) return;
+                        long startTs = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
+                        int pid = Process.GetCurrentProcess().Id;
+                        string json = "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":" + pid +
+                            ",\"activity\":{\"details\":\"" + JsonEsc(details) +
+                            "\",\"state\":\"" + JsonEsc(state) +
+                            "\",\"timestamps\":{\"start\":" + startTs +
+                            "},\"assets\":{\"large_image\":\"daru_logo\",\"large_text\":\"Daru Launcher\"}}},\"nonce\":\"" + Guid.NewGuid().ToString("N") + "\"}";
+                        SendFrame(_pipe, 1, json);
+                    }
+                    catch { CloseLocked(); }
+                }
+            });
+        }
+
+        public static void Clear()
+        {
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                lock (_lock)
+                {
+                    try
+                    {
+                        if (_pipe != null && _pipe.IsConnected)
+                        {
+                            int pid = Process.GetCurrentProcess().Id;
+                            SendFrame(_pipe, 1, "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":" + pid + "},\"nonce\":\"" + Guid.NewGuid().ToString("N") + "\"}");
+                        }
+                    }
+                    catch { }
+                    CloseLocked();
+                }
+            });
+        }
+
+        private static void CloseLocked()
+        {
+            try { if (_pipe != null) _pipe.Dispose(); } catch { }
+            _pipe = null;
+            _activeAppId = null;
         }
     }
 
