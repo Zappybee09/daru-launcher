@@ -20,7 +20,7 @@ A focused fork of [AMER](https://github.com/MorizBrasco/amer) tuned specifically
 
 ## Quick Start (Windows)
 1. Extract the release zip to a folder on an **SSD** (e.g. `D:\DaruLauncher`).
-2. Run `DaruLauncher.exe` and follow the Quick Start Guide popup.
+2. Run `DaruLauncher.exe` and follow the Quick Start Guide popup. If Windows SmartScreen shows **"Windows protected your PC"**, click **More info → Run anyway** (the release binary is unsigned).
 3. Open **Setup**:
    - Select your GTA VI game directory and assign High-Perf GPU.
    - Set Windows Pagefile to **50000–60000 MB on an SSD** (*View advanced system settings → Performance Settings → Advanced → Virtual Memory → Change*).
@@ -46,3 +46,6 @@ Forked from **AMER** by **Moriz Brasco** and contributors. See [CREDITS.md](CRED
 Licensed under **GPL-3.0-or-later** ([LICENSE](LICENSE)).
 
 Third-party trademarks, product names, logos, and SDKs (including NVIDIA DLSS/Reflex, AMD FSR, and Intel XeSS) remain the property of their respective owners and are governed by their own licenses. This license does not replace or override third-party terms.
+
+## Bug Reports
+When reporting an issue, include the relevant log file from `logs/`, your Windows version, GPU model, and a short description. Do **not** upload game files or proprietary assets.
