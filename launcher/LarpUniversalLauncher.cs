@@ -1582,7 +1582,7 @@ namespace DaruLauncher
         private ProgressBar _progPreload;
 
         // Quick Settings on Play (synced live with Settings)
-        private ModernDropdown _qRes, _qScale;
+        private ModernDropdown _qRes, _qScale, _qCrowd, _qTraffic;
         private SegmentedControl _qFps, _qConsole, _qUpscaler, _qFg, _qTex;
         private ModernDropdown _qFgBackend;
         private ToggleSwitch _qOpt4Gb, _qOpt6Gb, _qGtxMode, _qRt;
@@ -1919,6 +1919,9 @@ namespace DaruLauncher
             _qScale = new ModernDropdown(new[] { "0.333", "0.40", "0.50", "0.5333", "0.58", "0.667", "0.77", "1.00" }, _dpi, 116, true);
             _qFg = new SegmentedControl(new[] { "off", "2x", "3x", "4x", "5x", "6x" }, _dpi);
             _qTex = new SegmentedControl(new[] { "full", "1 level down", "2 levels down" }, _dpi);
+            string[] densitySteps = { "0%", "25%", "50%", "75%", "100%", "125%", "150%" };
+            _qCrowd = new ModernDropdown(densitySteps, _dpi, 90);
+            _qTraffic = new ModernDropdown(densitySteps, _dpi, 90);
             _qOpt4Gb = new ToggleSwitch(_dpi);
             _qOpt6Gb = new ToggleSwitch(_dpi);
             _qGtxMode = new ToggleSwitch(_dpi);
@@ -1949,7 +1952,16 @@ namespace DaruLauncher
             _titleLabels.Add(_lblRtStatus);
             resRtBox.Controls.AddRange(new Control[] { _qRes, lblRtCompact, _qRt, _lblRtStatus });
 
-            Label d2, d3, d5;
+            Panel popBox = new Panel { Size = Z(292, 32), BackColor = Color.Transparent };
+            Label lblNpc = new Label { Text = "NPC", UseMnemonic = false, AutoSize = false, Size = Z(36, 30), Location = P(0, 1), TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI", 8.6f, FontStyle.Bold) };
+            _titleLabels.Add(lblNpc);
+            _qCrowd.Location = P(40, 1);
+            Label lblCar = new Label { Text = "Traffic", UseMnemonic = false, AutoSize = false, Size = Z(48, 30), Location = P(140, 1), TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI", 8.6f, FontStyle.Bold) };
+            _titleLabels.Add(lblCar);
+            _qTraffic.Location = P(192, 1);
+            popBox.Controls.AddRange(new Control[] { lblNpc, _qCrowd, lblCar, _qTraffic });
+
+            Label d2, d3, d5, dPop;
             _qGpuMode = new ModernDropdown(new[] { "Auto", "Standard (RTX / RX 6000+)", "No-RT (GTX 16xx)", "Legacy (GTX 10xx)" }, _dpi, 114) { Pal = _pal, Top = S(1) };
             _qGpuMode.SelectedChanged += (s, e) => { if (!_loadingUi) ApplyGpuModeChange(_qGpuMode.SelectedValue, true); };
             Panel gpuOptBox = new Panel { Size = Z(474, 32), BackColor = Color.Transparent };
@@ -1978,6 +1990,7 @@ namespace DaruLauncher
 
             // DockStyle.Top stacks bottom-to-top, so add rows in reverse order.
             rowsContainer.Controls.Add(MakeStudioRow("GPU Mode, VRAM (4 / 6 GB) & GTX", GetGpuModeSummaryDesc(), gpuOptBox, out _lblGpuTileDesc));
+            rowsContainer.Controls.Add(MakeStudioRow("Crowd (NPC) & Traffic Density", "Spawn scale (0%-150%; 75% or lower saves VRAM & CPU)", popBox, out dPop));
             rowsContainer.Controls.Add(MakeStudioRow("Texture Detail", "1 level down on 4 GB \u00B7 full on 6 GB", _qTex, out d5));
             rowsContainer.Controls.Add(MakeStudioRow("Frame Generation", GetFgSummaryDesc(), fgBox, out _lblFgTileDesc));
             rowsContainer.Controls.Add(MakeStudioRow("Upscaler & Render Scale", "0.50 Performance \u00B7 0.58 Balanced \u00B7 0.667 Quality", upBox, out d3));
@@ -2034,6 +2047,20 @@ namespace DaruLauncher
             {
                 if (_loadingUi) return;
                 GameSettingsIni.SetSingleKey(GameSettingsIni.GetPath(_larpRoot), "texture_detail", _qTex.SelectedValue);
+                LoadIniRows();
+            };
+            _qCrowd.SelectedChanged += (s, e) =>
+            {
+                if (_loadingUi) return;
+                string v = _qCrowd.SelectedValue;
+                GameSettingsIni.SetSingleKey(GameSettingsIni.GetPath(_larpRoot), "crowd_density", (v == "100%") ? "default" : v);
+                LoadIniRows();
+            };
+            _qTraffic.SelectedChanged += (s, e) =>
+            {
+                if (_loadingUi) return;
+                string v = _qTraffic.SelectedValue;
+                GameSettingsIni.SetSingleKey(GameSettingsIni.GetPath(_larpRoot), "traffic_density", (v == "100%") ? "default" : v);
                 LoadIniRows();
             };
             _qOpt4Gb.CheckedChanged += (s, e) => { if (!_loadingUi) ApplyVramToggle("4 GB", _qOpt4Gb.Checked); };
@@ -3174,6 +3201,9 @@ namespace DaruLauncher
                 }
                 string texVal;
                 _qTex.SelectedValue = map.TryGetValue("texture_detail", out texVal) ? texVal : "full";
+                string crowdVal, trafficVal;
+                if (_qCrowd != null) _qCrowd.SelectedValue = (map.TryGetValue("crowd_density", out crowdVal) && !string.IsNullOrEmpty(crowdVal) && !crowdVal.Equals("default", StringComparison.OrdinalIgnoreCase)) ? crowdVal : "100%";
+                if (_qTraffic != null) _qTraffic.SelectedValue = (map.TryGetValue("traffic_density", out trafficVal) && !string.IsNullOrEmpty(trafficVal) && !trafficVal.Equals("default", StringComparison.OrdinalIgnoreCase)) ? trafficVal : "100%";
             }
             finally { _loadingUi = prevLoading; }
         }
