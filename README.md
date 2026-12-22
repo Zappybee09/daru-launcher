@@ -6,7 +6,7 @@ A focused fork of AMER tuned specifically for 4 GB & 6 GB VRAM GPUs (plus option
 
 Follow Daru Launcher socials for project updates, announcements, and community discussions.
 
-[![YouTube](https://img.shields.io/badge/YouTube-Subscribe%20to%20%dEVZVAI-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/channel/UCBuFXUkmd3X1_6QJd4AQsmg)
+[![YouTube](https://img.shields.io/badge/YouTube-Subscribe%20to%20DEVZVAI-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/channel/UCBuFXUkmd3X1_6QJd4AQsmg)
 [![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white)]([https://discord.gg/st9ApuThzX](https://discord.gg/FdjNnDXgHx))
 
 - **YouTube:** [DEVZVAI](https://www.youtube.com/channel/UCBuFXUkmd3X1_6QJd4AQsmg)
