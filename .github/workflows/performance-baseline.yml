@@ -33,6 +33,14 @@ jobs:
       - name: Cache Cargo dependencies
         uses: Swatinem/rust-cache@v2
 
+      - name: Install Python for measurement analyzer checks
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run measurement analyzer tests
+        run: python -m unittest discover -s tools/measure/tests -v
+
       - name: Check baseline ref exists
         shell: pwsh
         run: git cat-file -e "${{ inputs.baseline_ref }}^{commit}"
