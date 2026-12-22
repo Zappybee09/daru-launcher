@@ -2,7 +2,11 @@
 
 A focused fork of [AMER](https://github.com/MorizBrasco/amer) tuned specifically for **4 GB & 6 GB VRAM GPUs** (plus optional **GTX Cards** support) — Bloodborne × GTA 6 Vice City theme, one-click presets, mouse/resolution fixes, and a Linux Proton/Wine runner.
 
-**Discord:** [Join the Devuz Community](https://discord.gg/YgZBDUe8v6) · **Latest Release:** [v1.0.1](https://github.com/devadobe11-pixel/daru-launcher/releases/latest)
+[![YouTube](https://img.shields.io/badge/YouTube-DEVZVAI-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/channel/UCBuFXUkmd3X1_6QJd4AQsmg)
+[![Discord](https://img.shields.io/badge/Discord-Join%20Devuz-5865F2?logo=discord&logoColor=white)](https://discord.gg/YgZBDUe8v6)
+[![Latest Release](https://img.shields.io/badge/Release-v1.0.1-2ea44f?logo=github&logoColor=white)](https://github.com/devadobe11-pixel/daru-launcher/releases/latest)
+
+> You must provide your own legally obtained game files. This repository does not distribute game files, proprietary assets, or third-party SDK binaries, and is not affiliated with the game publisher or NVIDIA.
 
 ## Highlights
 - **One-click `4 GB` & `6 GB` VRAM presets** — tuned flicker-free settings (`1280×720`, Series S, DLSS Preset `K`, XeSS FG `2x`, Reflex `boost`, GI `medium`, `LARP_TIER_A_TUNE=1`) applied automatically to both launcher config and `settings.ini`.
@@ -40,3 +44,5 @@ Located in [`presets/golden-25fps/`](presets/golden-25fps/):
 ## Credits & License
 Forked from **AMER** by **Moriz Brasco** and contributors. See [CREDITS.md](CREDITS.md).
 Licensed under **GPL-3.0-or-later** ([LICENSE](LICENSE)).
+
+Third-party trademarks, product names, logos, and SDKs (including NVIDIA DLSS/Reflex, AMD FSR, and Intel XeSS) remain the property of their respective owners and are governed by their own licenses. This license does not replace or override third-party terms.
