@@ -56,4 +56,4 @@ Daru Laucher does not include or distribute game files, proprietary game assets,
 
 ## License
 
-Project Meridian's original code is licensed under **GPL-3.0-or-later**. See [LICENSE](LICENSE). This license does not replace or override the separate terms that apply to third-party materials.
+Daru Laucher's original code is licensed under **GPL-3.0-or-later**. See [LICENSE](LICENSE). This license does not replace or override the separate terms that apply to third-party materials.
