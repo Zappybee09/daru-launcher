@@ -26,8 +26,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Daru Launcher")]
 [assembly: AssemblyProduct("Daru Launcher")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyFileVersion("1.1.1.0")]
 
 namespace DaruLauncher
 {
@@ -1526,7 +1526,7 @@ namespace DaruLauncher
     // ========================================================================
     class LauncherForm : Form
     {
-        private const string AppVersion = "1.1.0";
+        private const string AppVersion = "1.1.1";
         private readonly string _larpRoot, _configPath;
         private readonly NativeApi.GpuInfo _gpu;
         private readonly Size _nativeRes;
@@ -4289,6 +4289,10 @@ namespace DaruLauncher
             env["LARP_HOST_FLOAT"] = "1";
             env["LARP_DRIVER_CACHE_QUIET"] = "1";
             env["LARP_ASYNC_RESIDENT"] = "1";
+            env["LARP_DEFER_BARRIERS"] = "0";
+            env["LARP_THIN_EARLY_PRIORITY"] = "0";
+            env["LARP_PSO_LRU"] = "0";
+            env["LARP_EXTREME_TUNE"] = "0";
             string effVram = EffectiveVramMode();
             if (effVram == "4 GB" || effVram == "936p" || effVram == "6 GB")
             {
@@ -4306,11 +4310,24 @@ namespace DaruLauncher
             {
                 env["LARP_UI_HALF"] = "0";
             }
-            if (_cfg.DlssRr && _gpu.IsNvidia && File.Exists(Path.Combine(_larpRoot, @"bin\dlss\nvngx_dlssd.dll")) && IsEffectiveRtOn())
+            bool rrActive = _cfg.DlssRr && _gpu.IsNvidia && File.Exists(Path.Combine(_larpRoot, @"bin\dlss\nvngx_dlssd.dll")) && IsEffectiveRtOn();
+            if (rrActive)
             {
                 env["LARP_RR"] = "1";
-                if (!string.IsNullOrEmpty(_cfg.DlssRrPreset)) env["LARP_RR_PRESET"] = _cfg.DlssRrPreset;
+                env["LARP_RR_PRESET"] = string.IsNullOrEmpty(_cfg.DlssRrPreset) ? "F" : _cfg.DlssRrPreset;
             }
+            else
+            {
+                env["LARP_RR"] = "0";
+            }
+            try
+            {
+                var rrIni = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                rrIni["ray_reconstruction"] = rrActive ? "on" : "off";
+                if (rrActive) rrIni["rr_preset"] = env["LARP_RR_PRESET"];
+                GameSettingsIni.Save(GameSettingsIni.GetPath(_larpRoot), rrIni);
+            }
+            catch { }
             if (_cfg.StrictTiledAlias) env["LARP_TILED_STRICT_ALIAS"] = "1";
             if (_cfg.HdrOutput) env["LARP_HDR"] = "1";
             if (_cfg.NoTearing) env["LARP_NO_TEARING"] = "1";
@@ -4368,11 +4385,14 @@ namespace DaruLauncher
 
             env["LARP_FRAME_RATE"] = string.Equals(_cfg.FpsCap, "Uncap", StringComparison.OrdinalIgnoreCase) ? "240" : _cfg.FpsCap;
             env["LARP_FRAME_GENERATION"] = _cfg.FrameGen;
-            if (_cfg.FrameGen != "off")
+            if (_cfg.FrameGen != "off" && !precompile)
             {
                 string fgBack = EffectiveFgBackend();
                 env["LARP_FRAME_GENERATOR"] = fgBack;
-                env["LARP_PRESENT_QUEUE"] = "1";
+                // Explicitly select FG backend so menu_style.ini cannot hijack XeSS/MVFG/FSR into Streamline.
+                env["LARP_FG_BACKEND"] = (fgBack == "dlss" && _gpu.IsNvidia && _cfg.FrameGen == "2x") ? "streamline" : "ngx";
+                // Dedicated present queue NVIDIA-only (prevents AMD/Intel stalls & white screens).
+                env["LARP_PRESENT_QUEUE"] = _gpu.IsNvidia ? "1" : "0";
                 if (fgBack == "mvfg") env["LARP_FG_TURN_RESET"] = "8";
                 if (string.Equals(fgBack, "xess", StringComparison.OrdinalIgnoreCase))
                 {
@@ -4387,6 +4407,7 @@ namespace DaruLauncher
                     // RTX 30/20: Universal MFG Unlocker (bin\mfg\winmm.dll) via Streamline; sync Streamline DLLs into bin\dlss\ to prevent 0xBAD00004.
                     env["LARP_FRAME_GENERATOR"] = "dlss";
                     env["LARP_MFG_UNLOCKER"] = "1";
+                    env["LARP_FG_BACKEND"] = "ngx";
                     if (effReflex == "off") env["LARP_REFLEX"] = "on";
                     if (NeedsExternalMfg() && HasExternalMfgDll())
                     {
@@ -4409,7 +4430,18 @@ namespace DaruLauncher
                     }
                 }
             }
-            else { env["LARP_PRESENT_QUEUE"] = _gpu.IsNvidia ? "1" : "0"; }
+            else
+            {
+                env["LARP_FG_BACKEND"] = "ngx";
+                env["LARP_PRESENT_QUEUE"] = _gpu.IsNvidia ? "1" : "0";
+                if (precompile)
+                {
+                    // Avoid running FG / Reflex / XeLL on the hidden shader-compile window.
+                    env["LARP_FRAME_GENERATION"] = "off";
+                    env["LARP_REFLEX"] = "off";
+                    env.Remove("LARP_REFLEX_WITH_XEFG");
+                }
+            }
 
             args.Add("run");
             args.Add("\"" + gameExe + "\"");
@@ -4433,6 +4465,7 @@ namespace DaruLauncher
                 env["LARP_PRELOAD"] = "1";
                 env["LARP_CORES"] = "free";
                 env["LARP_PIPELINE_HOLD_PRIORITY"] = "normal";
+                env["LARP_PRELOAD_FLUSH_S"] = "120";
                 var msPre = NativeApi.GetMemoryStatus();
                 long ramGb = (long)(msPre.ullTotalPhys >> 30);
                 long availCommitGb = (long)(msPre.ullAvailPageFile >> 30);
@@ -4560,7 +4593,8 @@ namespace DaruLauncher
                     {
                         StopHidingPreloadWindow();
                         bool preloadOk = endedKind == "preload" && code == 0;
-                        bool clearFlag = preloadOk || (endedKind == "play" && !string.IsNullOrEmpty(_activeCacheSubDir) && HasWarmPipelineCache(_activeCacheSubDir));
+                        bool warmNow = !string.IsNullOrEmpty(_activeCacheSubDir) && HasWarmPipelineCache(_activeCacheSubDir);
+                        bool clearFlag = ShouldClearPreloadFlag(endedKind, code, warmNow);
                         if (clearFlag)
                         {
                             if (!string.IsNullOrEmpty(_preloadFlagPath)) { try { if (File.Exists(_preloadFlagPath)) File.Delete(_preloadFlagPath); } catch { } }
@@ -4798,6 +4832,12 @@ namespace DaruLauncher
                 MessageBox.Show("NVIDIA Shader Heap was not updated. Please ensure you accepted the Administrator prompt.", "Daru Launcher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
+        internal static bool ShouldClearPreloadFlag(string endedKind, int exitCode, bool hasWarmCache)
+        {
+            if (endedKind == "preload") return exitCode == 0;
+            return endedKind == "play" && exitCode == 0 && hasWarmCache;
+        }
+
         private bool HasWarmPipelineCache(string cacheSubDir)
         {
             try
@@ -4807,8 +4847,10 @@ namespace DaruLauncher
                 if (!File.Exists(Path.Combine(pipeDir, "created-pipelines.bin"))) return false;
                 foreach (string blobDir in Directory.EnumerateDirectories(pipeDir, "blobs-*"))
                 {
-                    string mf = Path.Combine(blobDir, "warm-manifest-v1.bin");
-                    if (File.Exists(mf) && new FileInfo(mf).Length > 0) return true;
+                    foreach (string mf in Directory.EnumerateFiles(blobDir, "warm-manifest-v1*.bin"))
+                        if (new FileInfo(mf).Length > 0) return true;
+                    string pack0 = Path.Combine(blobDir, "pack-0.amri");
+                    if (File.Exists(pack0) && new FileInfo(pack0).Length > 0) return true;
                     if (Directory.EnumerateDirectories(blobDir).Take(16).Count() >= 16) return true;
                 }
             }
@@ -5260,12 +5302,15 @@ namespace DaruLauncher
                 string prev = File.ReadAllText(stampPath, Encoding.UTF8).Trim();
                 if (!string.Equals(prev, current, StringComparison.Ordinal))
                 {
-                    string pDir = Path.Combine(cacheDir, "pipelines");
-                    if (Directory.Exists(pDir))
+                    foreach (string parent in new[] { cacheDir, Path.Combine(cacheDir, "pipelines") })
                     {
-                        foreach (string mf in Directory.GetFiles(pDir, "warm-manifest*.bin"))
+                        if (!Directory.Exists(parent)) continue;
+                        foreach (string blobDir in Directory.GetDirectories(parent, "blobs-windows-*"))
                         {
-                            try { File.Delete(mf); } catch { }
+                            foreach (string mf in Directory.GetFiles(blobDir, "warm-manifest-v1*.bin"))
+                            {
+                                try { File.Delete(mf); } catch { }
+                            }
                         }
                     }
                     string pipeDir = Path.Combine(cacheDir, "pipelines");
