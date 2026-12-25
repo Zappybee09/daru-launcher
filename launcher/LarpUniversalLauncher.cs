@@ -2273,12 +2273,17 @@ namespace DaruLauncher
             card.Dock = DockStyle.Fill;
             card.Padding = new Padding(S(4));
             _gfxListHost = MakeRowsHost(card);
-            foreach (SettingDef def in SettingsCatalog.MainGraphicsDefs)
+            _gfxListHost.SuspendLayout();
+            try
             {
-                SettingRowPanel row = CreateAutoSaveIniRow(def);
-                _iniRows.Add(row);
-                _gfxListHost.Controls.Add(row);
+                foreach (SettingDef def in SettingsCatalog.MainGraphicsDefs)
+                {
+                    SettingRowPanel row = CreateAutoSaveIniRow(def);
+                    _iniRows.Add(row);
+                    _gfxListHost.Controls.Add(row);
+                }
             }
+            finally { _gfxListHost.ResumeLayout(true); }
             _subGfx.Controls.Add(card);
         }
 
