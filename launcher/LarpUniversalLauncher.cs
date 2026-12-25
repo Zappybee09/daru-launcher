@@ -2284,6 +2284,7 @@ namespace DaruLauncher
                 }
             }
             finally { _gfxListHost.ResumeLayout(true); }
+            ResizeFlowChildren(_gfxListHost);
             _subGfx.Controls.Add(card);
         }
 
