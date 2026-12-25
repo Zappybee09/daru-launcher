@@ -26,8 +26,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Daru Launcher")]
 [assembly: AssemblyProduct("Daru Launcher")]
-[assembly: AssemblyVersion("1.1.1.0")]
-[assembly: AssemblyFileVersion("1.1.1.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace DaruLauncher
 {
@@ -328,7 +328,7 @@ namespace DaruLauncher
     }
 
     // ========================================================================
-    // Bloodborne (devuz-app) x GTA 6 Vice City Palette (Dark & Light)
+    // Original Daru Palette: Matte Obsidian x Warm Amber/Gold (#F5A623)
     // ========================================================================
     class Palette
     {
@@ -341,23 +341,23 @@ namespace DaruLauncher
             return new Palette
             {
                 IsDark = true,
-                Bg = Color.FromArgb(14, 9, 11),           // Bloodborne obsidian-burgundy (#0E090B)
-                BgElevated = Color.FromArgb(24, 16, 19),  // #181013
-                Surface = Color.FromArgb(35, 23, 27),     // #23171B
-                SurfaceHover = Color.FromArgb(46, 31, 37),// #2E1F25
-                Border = Color.FromArgb(69, 46, 55),      // #452E37
-                BorderStrong = Color.FromArgb(255, 46, 136), // GTA 6 Vice magenta (#FF2E88)
-                Fg = Color.FromArgb(246, 244, 245),       // #F6F4F5
-                FgMuted = Color.FromArgb(209, 199, 203),  // #D1C7CB
-                FgSubtle = Color.FromArgb(151, 137, 143), // #97898F
-                Accent = Color.FromArgb(224, 82, 99),     // devuz crimson-rose (#E05263)
-                AccentHover = Color.FromArgb(255, 46, 136), // Vice City neon pink (#FF2E88)
-                AccentLight = Color.FromArgb(255, 110, 152),
-                AccentDark = Color.FromArgb(196, 59, 76), // #C43B4C
-                AccentFg = Color.FromArgb(255, 255, 255),
-                Ok = Color.FromArgb(54, 214, 231),        // GTA 6 Miami cyan (#36D6E7)
-                Warn = Color.FromArgb(255, 179, 71),      // Sunset amber (#FFB347)
-                Danger = Color.FromArgb(255, 92, 119)     // Neon coral (#FF5C77)
+                Bg = Color.FromArgb(13, 15, 20),          // Matte obsidian (#0D0F14)
+                BgElevated = Color.FromArgb(20, 23, 32),  // Elevated slate (#141720)
+                Surface = Color.FromArgb(27, 32, 44),     // Card surface (#1B202C)
+                SurfaceHover = Color.FromArgb(36, 43, 59),// #242B3B
+                Border = Color.FromArgb(32, 38, 52),      // Crisp 1px border (#202634)
+                BorderStrong = Color.FromArgb(245, 166, 35), // Daru Warm Amber (#F5A623)
+                Fg = Color.FromArgb(243, 245, 248),       // #F3F5F8
+                FgMuted = Color.FromArgb(172, 180, 196),  // #ACB4C4
+                FgSubtle = Color.FromArgb(118, 128, 148), // #768094
+                Accent = Color.FromArgb(245, 166, 35),    // Daru Warm Amber (#F5A623)
+                AccentHover = Color.FromArgb(255, 185, 70),
+                AccentLight = Color.FromArgb(255, 209, 122),
+                AccentDark = Color.FromArgb(201, 130, 18),
+                AccentFg = Color.FromArgb(13, 15, 20),
+                Ok = Color.FromArgb(52, 211, 153),        // Emerald (#34D399)
+                Warn = Color.FromArgb(251, 191, 36),      // Amber warn (#FBBF24)
+                Danger = Color.FromArgb(248, 113, 113)    // Coral red (#F87171)
             };
         }
 
@@ -366,23 +366,23 @@ namespace DaruLauncher
             return new Palette
             {
                 IsDark = false,
-                Bg = Color.FromArgb(248, 244, 246),
+                Bg = Color.FromArgb(245, 246, 249),
                 BgElevated = Color.FromArgb(255, 255, 255),
-                Surface = Color.FromArgb(240, 232, 236),
-                SurfaceHover = Color.FromArgb(231, 219, 225),
-                Border = Color.FromArgb(218, 201, 210),
-                BorderStrong = Color.FromArgb(224, 82, 99),
-                Fg = Color.FromArgb(22, 15, 18),
-                FgMuted = Color.FromArgb(98, 82, 90),
-                FgSubtle = Color.FromArgb(148, 128, 138),
-                Accent = Color.FromArgb(196, 59, 76),
-                AccentHover = Color.FromArgb(224, 42, 116),
-                AccentLight = Color.FromArgb(224, 82, 99),
-                AccentDark = Color.FromArgb(145, 32, 52),
+                Surface = Color.FromArgb(236, 239, 244),
+                SurfaceHover = Color.FromArgb(226, 230, 238),
+                Border = Color.FromArgb(210, 216, 228),
+                BorderStrong = Color.FromArgb(196, 122, 14),
+                Fg = Color.FromArgb(18, 22, 30),
+                FgMuted = Color.FromArgb(84, 94, 112),
+                FgSubtle = Color.FromArgb(132, 142, 160),
+                Accent = Color.FromArgb(196, 122, 14),
+                AccentHover = Color.FromArgb(218, 138, 18),
+                AccentLight = Color.FromArgb(245, 166, 35),
+                AccentDark = Color.FromArgb(148, 90, 8),
                 AccentFg = Color.FromArgb(255, 255, 255),
-                Ok = Color.FromArgb(12, 148, 166),
-                Warn = Color.FromArgb(184, 110, 8),
-                Danger = Color.FromArgb(214, 42, 68)
+                Ok = Color.FromArgb(16, 148, 102),
+                Warn = Color.FromArgb(180, 108, 8),
+                Danger = Color.FromArgb(210, 48, 62)
             };
         }
     }
@@ -586,6 +586,15 @@ namespace DaruLauncher
         public bool GtxMode = false;
         public string GtxCard = "GTX 1650";
         public string GtxVram = "4 GB";
+        public string PresetId = "720p-2x";
+        public bool RainFix = true;
+        public bool LowLatencyFg = false;
+        public bool Sm86Enabled = false;
+        public bool IncludePrereleases = false;
+        public bool AutoSaveBackup = true;
+        public string DisabledMods = "";
+        public string LastUpdateBackupDir = "";
+        public string ConfigVersion = "1.2.0";
 
         public static string NormalizeVramMode(string v)
         {
@@ -617,11 +626,18 @@ namespace DaruLauncher
             }
             c.FpsCap = "60";
             c.FrameGen = gpu.IsLowVram ? "2x" : "off";
-            c.Sharpening = gpu.IsLowVram ? "0.4" : "off";
-            c.ForceAf = gpu.IsLowVram ? "8" : "16";
-            c.UpscalerScale = gpu.Is4GbVram ? "0.58" : "0.667";
+            c.Sharpening = "off";
+            c.ForceAf = gpu.Is6GbVram ? "16" : (gpu.IsLowVram ? "8" : "16");
+            c.UpscalerScale = "0.667";
+            c.DlssPreset = gpu.IsLowVram ? "L" : c.DlssPreset;
+            c.Resolution = gpu.IsLowVram ? "1280x720" : c.Resolution;
+            c.PresetId = "720p-2x";
+            c.RainFix = true;
+            c.LowLatencyFg = false;
+            c.AutoSaveBackup = true;
+            c.ConfigVersion = "1.2.0";
             c.RayTracing = !gpu.IsGtx16 && !gpu.IsLegacyNoMesh;
-            c.VramMode = "Auto";
+            c.VramMode = gpu.Is6GbVram ? "6 GB" : (gpu.Is4GbVram ? "4 GB" : "Auto");
             c.Optimize4GbVram = gpu.Is4GbVram;
             c.Optimize6GbVram = gpu.Is6GbVram;
             return c;
@@ -688,6 +704,15 @@ namespace DaruLauncher
                         case "gtx_mode": c.GtxMode = b; hasGtxMode = true; break;
                         case "gtx_card": if (!string.IsNullOrEmpty(v)) c.GtxCard = v; break;
                         case "gtx_vram": if (v == "4 GB" || v == "6 GB" || v == "8 GB+") c.GtxVram = v; break;
+                        case "preset_id": c.PresetId = v; break;
+                        case "rain_fix": c.RainFix = b; break;
+                        case "low_latency_fg": c.LowLatencyFg = b; break;
+                        case "sm86_enabled": c.Sm86Enabled = b; break;
+                        case "include_prereleases": c.IncludePrereleases = b; break;
+                        case "auto_save_backup": c.AutoSaveBackup = b; break;
+                        case "disabled_mods": c.DisabledMods = v; break;
+                        case "last_update_backup_dir": c.LastUpdateBackupDir = v; break;
+                        case "config_version": c.ConfigVersion = v; break;
                     }
                 }
                 if (!hasVramMode)
@@ -744,6 +769,15 @@ namespace DaruLauncher
             sb.AppendLine("gtx_mode = " + (GtxMode ? "1" : "0"));
             sb.AppendLine("gtx_card = " + GtxCard);
             sb.AppendLine("gtx_vram = " + GtxVram);
+            sb.AppendLine("preset_id = " + PresetId);
+            sb.AppendLine("rain_fix = " + (RainFix ? "1" : "0"));
+            sb.AppendLine("low_latency_fg = " + (LowLatencyFg ? "1" : "0"));
+            sb.AppendLine("sm86_enabled = " + (Sm86Enabled ? "1" : "0"));
+            sb.AppendLine("include_prereleases = " + (IncludePrereleases ? "1" : "0"));
+            sb.AppendLine("auto_save_backup = " + (AutoSaveBackup ? "1" : "0"));
+            sb.AppendLine("disabled_mods = " + DisabledMods);
+            sb.AppendLine("last_update_backup_dir = " + LastUpdateBackupDir);
+            sb.AppendLine("config_version = " + ConfigVersion);
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
         }
 
@@ -1114,7 +1148,7 @@ namespace DaruLauncher
                 using (SolidBrush b = new SolidBrush(Pal.Surface)) Gfx.FillRound(g, b, pill, 6 * Dpi);
                 using (LinearGradientBrush acc = new LinearGradientBrush(
                     new PointF(0, 6 * Dpi), new PointF(0, Height - 6 * Dpi),
-                    Color.FromArgb(255, 46, 136), Color.FromArgb(54, 214, 231)))
+                    Pal.Accent, Pal.AccentLight))
                     Gfx.FillRound(g, acc, new RectangleF(0f, 6 * Dpi, Math.Max(3f, 3.5f * Dpi), Height - 12 * Dpi), 1.8f * Dpi);
             }
             else if (_hover)
@@ -1176,6 +1210,13 @@ namespace DaruLauncher
                     float r = 2.0f * Dpi;
                     g.FillEllipse(b, cx - s * 0.45f - r, cy - s * 0.42f - r, r * 2, r * 2);
                     g.FillEllipse(b, cx + s * 0.38f - r, cy + s * 0.42f - r, r * 2, r * 2);
+                }
+                else if (Glyph == "mods")
+                {
+                    g.DrawRectangle(p, cx - s, cy - s * 0.72f, s * 0.85f, s * 0.85f);
+                    g.DrawRectangle(p, cx + s * 0.15f, cy - s * 0.72f, s * 0.85f, s * 0.85f);
+                    g.DrawRectangle(p, cx - s, cy + s * 0.18f, s * 0.85f, s * 0.85f);
+                    g.FillRectangle(b, cx + s * 0.15f, cy + s * 0.18f, s * 0.85f, s * 0.85f);
                 }
                 else if (Glyph == "gtx")
                 {
@@ -1526,7 +1567,7 @@ namespace DaruLauncher
     // ========================================================================
     class LauncherForm : Form
     {
-        private const string AppVersion = "1.1.1";
+        private const string AppVersion = "1.2.0";
         private readonly string _larpRoot, _configPath;
         private readonly NativeApi.GpuInfo _gpu;
         private readonly Size _nativeRes;
@@ -1565,20 +1606,53 @@ namespace DaruLauncher
         private string _activeLogPath, _activeArchivePath;
         private readonly object _logLock = new object();
 
-        // Top Bar & Bottom Status Bar (Opsi B: Top-Nav + 2-Column Bento Deck, zero sidebar)
-        private Panel _topBar, _bottomBar, _contentHost, _brandLogoPanel;
-        private Label _lblBrandMain, _lblVersionCaption;
-        private NavButton _navPlay, _navSetup, _navSettings, _navLogs, _navGtx;
+        // Top Bar & Bottom Status Bar (Daru Obsidian + Amber Left Rail)
+        private Panel _topBar, _bottomBar, _contentHost, _brandLogoPanel, _updateBanner;
+        private Label _lblBrandMain, _lblVersionCaption, _lblUpdateBanner;
+        private AccentButton _btnUpdateBannerAction, _btnRollbackUpdate;
+        private NavButton _navPlay, _navMods, _navSetup, _navSettings, _navLogs, _navGtx;
         private AccentButton _btnThemeToggle, _btnCheckUpdate;
+        private string _pendingUpdateTag = "", _pendingUpdateZipUrl = "", _pendingUpdateSumsUrl = "", _pendingUpdateZipName = "";
+        private bool _updatingApp = false;
 
         // Pages
-        private Panel _pagePlay, _pageSetup, _pageSettings, _pageLogs, _pageGtx;
+        private Panel _pagePlay, _pageMods, _pageSetup, _pageSettings, _pageLogs, _pageGtx;
+        private FlowLayoutPanel _modsListPanel;
+        private Label _lblModsSummary, _lblRamChip;
+        private SegmentedControl _segPresetTier;
+        private ToggleSwitch _chkPrerelease;
+        private readonly Dictionary<string, Panel> _presetCards = new Dictionary<string, Panel>(StringComparer.OrdinalIgnoreCase);
+        private AccentButton _btnChipRain, _btnChipSm86, _btnChipLowLat, _btnChipBackup, _btnUpgradeApply720;
+
+        // Single source-of-truth preset table (avoids drift between ini writer and UI cards)
+        private sealed class DaruPresetSpec
+        {
+            public readonly string Id, Title, Res, Scale, Sharp, FrameGen, Badge;
+            public readonly bool Experimental;
+            public DaruPresetSpec(string id, string title, string res, string scale, string sharp, string fg, string badge, bool experimental)
+            { Id = id; Title = title; Res = res; Scale = scale; Sharp = sharp; FrameGen = fg; Badge = badge; Experimental = experimental; }
+        }
+        private static readonly DaruPresetSpec[] DaruPresets = new[]
+        {
+            new DaruPresetSpec("720p-2x", "720p 2x", "1280x720", "0.667", "off", "2x", "DEFAULT", false),
+            new DaruPresetSpec("720p-3x", "720p 3x", "1280x720", "0.667", "off", "3x", "SMOOTH+", false),
+            new DaruPresetSpec("936p-2x", "936p 2x", "1664x936", "0.50",  "0.4", "2x", "SHARP", false),
+            new DaruPresetSpec("936p-3x", "936p 3x", "1664x936", "0.50",  "0.4", "3x", "6 GB+", true),
+        };
+        private static DaruPresetSpec FindPreset(string id)
+        {
+            foreach (var p in DaruPresets) if (string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase)) return p;
+            return DaruPresets[0];
+        }
 
         // Play Page
         private CardPanel _cardHero;
         private TableLayoutPanel _bentoGrid;
         private Label _lblHeroStatus, _lblPreloadStat, _lblFactsBar, _lblReadinessPill, _lblFgTileDesc;
-        private AccentButton _btnPlay, _btnStop, _btnPreload, _btnMissingFix;
+        private AccentButton _btnPlay, _btnStop, _btnPreload, _btnFullCompile, _btnMissingFix;
+        private AccentButton _btnSm86Main;
+        private Label _lblSm86RowDesc;
+        private bool _installingSm86 = false;
         private ProgressBar _progPreload;
 
         // Quick Settings on Play (synced live with Settings)
@@ -1675,6 +1749,7 @@ namespace DaruLauncher
             _logicalCores = Environment.ProcessorCount;
             using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) { _dpi = Math.Max(1.0f, g.DpiX / 96.0f); }
 
+            bool isFreshInstall = !File.Exists(_configPath);
             _cfg = LauncherConfig.Load(_configPath, _gpu, _nativeRes);
             _pal = _cfg.Theme == "light" ? Palette.Light() : Palette.Dark();
             _gameDir = LoadGameDir();
@@ -1689,6 +1764,7 @@ namespace DaruLauncher
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             BuildLayout();
+            if (isFreshInstall) ApplyDaruPreset("720p-2x", _gpu.Is6GbVram ? "6 GB" : "4 GB", false);
             PopulateControls();
             LoadIniRows();
             RefreshReadiness();
@@ -1742,7 +1818,7 @@ namespace DaruLauncher
             {
                 using (LinearGradientBrush edge = new LinearGradientBrush(
                     new Point(0, 0), new Point(0, Math.Max(1, _topBar.Height)),
-                    Color.FromArgb(255, 46, 136), Color.FromArgb(54, 214, 231)))
+                    _pal.Accent, _pal.AccentDark))
                     e.Graphics.FillRectangle(edge, _topBar.Width - Math.Max(2, S(2)), 0, Math.Max(2, S(2)), _topBar.Height);
             };
 
@@ -1773,12 +1849,14 @@ namespace DaruLauncher
             _lblVersionCaption.Click += (s, e) => OnCheckUpdateClicked();
 
             _navPlay = new NavButton("play", "Play", _dpi, 168) { Location = P(10, 178) };
-            _navSetup = new NavButton("setup", "Setup", _dpi, 168) { Location = P(10, 222) };
-            _navSettings = new NavButton("settings", "Settings", _dpi, 168) { Location = P(10, 266) };
-            _navLogs = new NavButton("logs", "Logs", _dpi, 168) { Location = P(10, 310) };
-            _navGtx = new NavButton("gtx", "GTX Cards", _dpi, 168) { Location = P(10, 354) };
+            _navMods = new NavButton("mods", "Mods", _dpi, 168) { Location = P(10, 220) };
+            _navSetup = new NavButton("setup", "Setup", _dpi, 168) { Location = P(10, 262) };
+            _navSettings = new NavButton("settings", "Settings", _dpi, 168) { Location = P(10, 304) };
+            _navLogs = new NavButton("logs", "Logs", _dpi, 168) { Location = P(10, 346) };
+            _navGtx = new NavButton("gtx", "GTX Cards", _dpi, 168) { Location = P(10, 388) };
 
             _navPlay.Click += (s, e) => SwitchPage("Play");
+            _navMods.Click += (s, e) => { RefreshModsList(); SwitchPage("Mods"); };
             _navSetup.Click += (s, e) => { RefreshReadiness(); SwitchPage("Setup"); };
             _navSettings.Click += (s, e) => SwitchPage("Settings");
             _navLogs.Click += (s, e) => SwitchPage("Logs");
@@ -1795,10 +1873,10 @@ namespace DaruLauncher
                 ApplyTheme();
             };
 
-            _topBar.Controls.AddRange(new Control[] { _brandLogoPanel, _lblBrandMain, _lblVersionCaption, _navPlay, _navSetup, _navSettings, _navLogs, _navGtx, _btnCheckUpdate, _btnThemeToggle });
+            _topBar.Controls.AddRange(new Control[] { _brandLogoPanel, _lblBrandMain, _lblVersionCaption, _navPlay, _navMods, _navSetup, _navSettings, _navLogs, _navGtx, _btnCheckUpdate, _btnThemeToggle });
             _topBar.Resize += (s, e) =>
             {
-                _btnThemeToggle.Top = Math.Max(S(410), _topBar.ClientSize.Height - _btnThemeToggle.Height - S(16));
+                _btnThemeToggle.Top = Math.Max(S(440), _topBar.ClientSize.Height - _btnThemeToggle.Height - S(16));
                 _btnCheckUpdate.Top = _btnThemeToggle.Top - _btnCheckUpdate.Height - S(8);
             };
 
@@ -1814,15 +1892,30 @@ namespace DaruLauncher
             _bottomBar.Controls.Add(_lblFactsBar);
             _bottomBar.Controls.Add(_lblReadinessPill);
 
+            _updateBanner = new Panel { Dock = DockStyle.Top, Height = S(36), Visible = false, Padding = new Padding(S(16), 0, S(16), 0), Cursor = Cursors.Hand };
+            _updateBanner.Paint += (s, e) =>
+            {
+                using (SolidBrush bg = new SolidBrush(_pal.Accent)) e.Graphics.FillRectangle(bg, _updateBanner.ClientRectangle);
+            };
+            _lblUpdateBanner = new Label { Dock = DockStyle.Fill, Text = "", TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.8f, FontStyle.Bold), ForeColor = Color.FromArgb(13, 15, 20), BackColor = Color.Transparent, Cursor = Cursors.Hand };
+            _lblUpdateBanner.Click += (s, e) => OnUpdateBannerClicked();
+            _btnUpdateBannerAction = new AccentButton("Update Now") { Dock = DockStyle.Right, Width = S(116), Margin = new Padding(0, S(5), 0, S(5)) };
+            _btnUpdateBannerAction.Click += (s, e) => OnUpdateBannerClicked();
+            _updateBanner.Controls.Add(_lblUpdateBanner);
+            _updateBanner.Controls.Add(_btnUpdateBannerAction);
+            _updateBanner.Click += (s, e) => OnUpdateBannerClicked();
+
             _contentHost = new Panel { Dock = DockStyle.Fill, Padding = new Padding(S(20), S(16), S(20), S(14)) };
             BuildPlayPage();
+            BuildModsPage();
             BuildSetupPage();
             BuildSettingsPage();
             BuildLogsPage();
             BuildGtxPage();
 
-            _contentHost.Controls.AddRange(new Control[] { _pagePlay, _pageSetup, _pageSettings, _pageLogs, _pageGtx });
+            _contentHost.Controls.AddRange(new Control[] { _pagePlay, _pageMods, _pageSetup, _pageSettings, _pageLogs, _pageGtx });
             Controls.Add(_contentHost);
+            Controls.Add(_updateBanner);
             Controls.Add(_bottomBar);
             Controls.Add(_topBar);
         }
@@ -1876,24 +1969,28 @@ namespace DaruLauncher
             _btnMissingFix = new AccentButton("Fix Setup") { Location = P(450, 27), Size = Z(142, 34), Visible = false };
             _btnMissingFix.Click += (s, e) => HandleMissingFixClick();
 
-            _btnPreload = new AccentButton("Fast Compile Shaders") { Location = P(580, 27), Size = Z(154, 34) };
-            _btnPreload.Click += (s, e) => LaunchGame(true);
+            _btnPreload = new AccentButton("Fast Compile") { Location = P(510, 27), Size = Z(116, 34) };
+            _btnPreload.Click += (s, e) => LaunchGame(true, true);
+
+            _btnFullCompile = new AccentButton("Full Compile") { Location = P(632, 27), Size = Z(108, 34) };
+            _btnFullCompile.Click += (s, e) => LaunchGame(true, false);
 
             _btnPlay = new AccentButton("\u25B6   PLAY", true) { Location = P(744, 24), Size = Z(148, 40) };
-            _btnPlay.Click += (s, e) => LaunchGame(false);
+            _btnPlay.Click += (s, e) => LaunchGame(false, true);
 
             _btnStop = new AccentButton("\u25A0  STOP") { Location = P(744, 24), Size = Z(148, 40), DangerStyle = true, Visible = false };
             _btnStop.Click += (s, e) => StopActiveProcess();
 
-            _cardHero.Controls.AddRange(new Control[] { lblHero, _lblHeroStatus, _progPreload, _lblPreloadStat, _btnMissingFix, _btnPreload, _btnPlay, _btnStop });
+            _cardHero.Controls.AddRange(new Control[] { lblHero, _lblHeroStatus, _progPreload, _lblPreloadStat, _btnMissingFix, _btnPreload, _btnFullCompile, _btnPlay, _btnStop });
             _cardHero.Resize += (s, e) =>
             {
                 int r = _cardHero.ClientSize.Width - S(18);
                 _btnPlay.Left = r - _btnPlay.Width;
                 _btnStop.Left = _btnPlay.Left;
-                _btnPreload.Left = _btnPlay.Left - _btnPreload.Width - S(10);
-                _btnMissingFix.Left = _btnPreload.Left - _btnMissingFix.Width - S(10);
-                _lblHeroStatus.Width = Math.Max(S(200), _btnMissingFix.Left - S(32));
+                _btnFullCompile.Left = _btnPlay.Left - _btnFullCompile.Width - S(8);
+                _btnPreload.Left = _btnFullCompile.Left - _btnPreload.Width - S(8);
+                _btnMissingFix.Left = _btnPreload.Left - _btnMissingFix.Width - S(8);
+                _lblHeroStatus.Width = Math.Max(S(180), _btnMissingFix.Left - S(28));
             };
 
             // 2. Flat Full-Width Studio Console Rows (distinct from AMER's 2x3 bento cards)
@@ -1964,7 +2061,7 @@ namespace DaruLauncher
             Label d2, d3, d5, dPop;
             _qGpuMode = new ModernDropdown(new[] { "Auto", "Standard (RTX / RX 6000+)", "No-RT (GTX 16xx)", "Legacy (GTX 10xx)" }, _dpi, 114) { Pal = _pal, Top = S(1) };
             _qGpuMode.SelectedChanged += (s, e) => { if (!_loadingUi) ApplyGpuModeChange(_qGpuMode.SelectedValue, true); };
-            Panel gpuOptBox = new Panel { Size = Z(474, 32), BackColor = Color.Transparent };
+            Panel gpuOptBox = new Panel { Size = Z(498, 32), BackColor = Color.Transparent };
             Label lbl4GbCompact = new Label { Text = "4GB", UseMnemonic = false, AutoSize = false, Size = Z(32, 30), Location = P(118, 1), TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI", 8.6f, FontStyle.Bold) };
             _titleLabels.Add(lbl4GbCompact);
             _qOpt4Gb.Left = S(152);
@@ -1973,11 +2070,11 @@ namespace DaruLauncher
             _titleLabels.Add(lbl6GbCompact);
             _qOpt6Gb.Left = S(232);
             _qOpt6Gb.Top = S(4);
-            Label lblGtxCompact = new Label { Text = "GTX", UseMnemonic = false, AutoSize = false, Size = Z(30, 30), Location = P(278, 1), TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI", 8.6f, FontStyle.Bold) };
+            Label lblGtxCompact = new Label { Text = "GTX", UseMnemonic = false, AutoSize = false, Size = Z(42, 30), Location = P(278, 1), TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI", 8.6f, FontStyle.Bold) };
             _titleLabels.Add(lblGtxCompact);
-            _qGtxMode.Left = S(310);
+            _qGtxMode.Left = S(324);
             _qGtxMode.Top = S(4);
-            _lbl6GbStatus = new Label { Text = Get6GbShortStatus(), UseMnemonic = false, AutoSize = false, Size = Z(110, 32), Location = P(362, 0), TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.0f, FontStyle.Bold), AutoEllipsis = true };
+            _lbl6GbStatus = new Label { Text = Get6GbShortStatus(), UseMnemonic = false, AutoSize = false, Size = Z(118, 32), Location = P(376, 0), TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.0f, FontStyle.Bold), AutoEllipsis = true };
             _titleLabels.Add(_lbl6GbStatus);
             gpuOptBox.Controls.Add(_qGpuMode);
             gpuOptBox.Controls.Add(lbl4GbCompact);
@@ -1988,7 +2085,11 @@ namespace DaruLauncher
             gpuOptBox.Controls.Add(_qGtxMode);
             gpuOptBox.Controls.Add(_lbl6GbStatus);
 
+            _btnSm86Main = new AccentButton("Install SM86 Frame Gen", true) { Size = Z(240, 38) };
+            _btnSm86Main.Click += (s, e) => OnSm86ChipClicked();
+
             // DockStyle.Top stacks bottom-to-top, so add rows in reverse order.
+            rowsContainer.Controls.Add(MakeStudioRow("SM86 Frame Gen (Required for smoothest FPS)", "M-INT8 + CUDA XeSS-FG · 1-click download & install from GitHub (~139 MB, SHA-256 verified)", _btnSm86Main, out _lblSm86RowDesc));
             rowsContainer.Controls.Add(MakeStudioRow("GPU Mode, VRAM (4 / 6 GB) & GTX", GetGpuModeSummaryDesc(), gpuOptBox, out _lblGpuTileDesc));
             rowsContainer.Controls.Add(MakeStudioRow("Crowd (NPC) & Traffic Density", "Spawn scale (0%-150%; 75% or lower saves VRAM & CPU)", popBox, out dPop));
             rowsContainer.Controls.Add(MakeStudioRow("Texture Detail", "1 level down on 4 GB \u00B7 full on 6 GB", _qTex, out d5));
@@ -1997,7 +2098,17 @@ namespace DaruLauncher
             rowsContainer.Controls.Add(MakeStudioRow("Frame Rate Cap & Console", "Target FPS ceiling & Xbox profile (Series S / X)", fpsConsoleBox, out d2));
             rowsContainer.Controls.Add(MakeStudioRow("Resolution & Ray Tracing", GetRtSummaryDesc(), resRtBox, out _lblResRtDesc));
 
-            _qRes.SelectedChanged += (s, e) => { if (!_loadingUi) { _cfg.Resolution = _qRes.SelectedValue; SaveConfigSilent(); } };
+            _qRes.SelectedChanged += (s, e) =>
+            {
+                if (_loadingUi) return;
+                string v = (_qRes.SelectedValue ?? "").Trim();
+                if (IsValidCustomResolution(v)) { _cfg.Resolution = v; SaveConfigSilent(); }
+                else
+                {
+                    MessageBox.Show("Invalid resolution '" + v + "'.\nUse even dimensions WxH between 640x360 and 7680x4320 (e.g. 1366x768).", "Daru \u2014 Resolution", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    _loadingUi = true; _qRes.SelectedValue = _cfg.Resolution; _loadingUi = false;
+                }
+            };
             _qFps.SelectedChanged += (s, e) => { if (!_loadingUi) { _cfg.FpsCap = _qFps.SelectedValue; SaveConfigSilent(); } };
             _qConsole.SelectedChanged += (s, e) =>
             {
@@ -2068,33 +2179,141 @@ namespace DaruLauncher
             _qGtxMode.CheckedChanged += (s, e) => { if (!_loadingUi) ApplyGtxToggle(_qGtxMode.Checked); };
             _qRt.CheckedChanged += (s, e) => { if (!_loadingUi) ApplyRayTracingToggle(_qRt.Checked); };
 
-            // Compact One-Click VRAM Presets & Cache Shortcut Strip (Reflex lives in Setup & Settings)
-            CardPanel presetBar = MakeCard(false, S(48));
+            // New Daru Preset Deck: 4 GB / 6 GB pill + 4 preset cards + quick feature chips
+            CardPanel presetBar = MakeCard(false, S(132));
             presetBar.Dock = DockStyle.Bottom;
-            Label lblPreset = new Label { Text = "Quick Presets", UseMnemonic = false, Location = P(16, 14), AutoSize = true, Font = new Font("Segoe UI", 9.0f, FontStyle.Bold) };
+            presetBar.Padding = new Padding(S(14), S(10), S(14), S(10));
+
+            Panel tierHeader = new Panel { Dock = DockStyle.Top, Height = S(30), BackColor = _pal.BgElevated };
+            Label lblPreset = new Label { Text = "Presets", UseMnemonic = false, Location = P(2, 5), AutoSize = true, Font = new Font("Segoe UI", 9.6f, FontStyle.Bold) };
             _titleLabels.Add(lblPreset);
-            Label lblPresetNote = new Label { Text = "4 GB / 936p Cinematic / 6 GB  \u00B7  Fast Compile Shaders before first launch", UseMnemonic = false, Location = P(122, 15), Size = Z(360, 18), AutoEllipsis = true, Font = new Font("Segoe UI", 7.8f) };
-            _mutedLabels.Add(lblPresetNote);
-            AccentButton bPlay4 = new AccentButton("Apply 4 GB") { Size = Z(92, 28), Location = P(530, 10) };
-            AccentButton bPlay936 = new AccentButton("Apply 936p") { Size = Z(96, 28), Location = P(628, 10) };
-            AccentButton bPlay6 = new AccentButton("Apply 6 GB") { Size = Z(92, 28), Location = P(732, 10) };
-            bPlay4.Click += (s, e) => ApplyVramPresetWithSummary("4 GB");
-            bPlay936.Click += (s, e) => ApplyVramPresetWithSummary("936p");
-            bPlay6.Click += (s, e) => ApplyVramPresetWithSummary("6 GB");
-            presetBar.Controls.AddRange(new Control[] { lblPreset, lblPresetNote, bPlay4, bPlay936, bPlay6 });
-            presetBar.Resize += (s, e) =>
+            _segPresetTier = new SegmentedControl(new[] { "4 GB", "6 GB" }, _dpi) { Location = P(72, 1) };
+            _segPresetTier.Width = S(128);
+            _segPresetTier.SelectedValue = (EffectiveVramMode() == "6 GB") ? "6 GB" : "4 GB";
+            _segPresetTier.SelectedChanged += (s, e) =>
             {
-                bPlay6.Left = presetBar.ClientSize.Width - bPlay6.Width - S(14);
-                bPlay936.Left = bPlay6.Left - bPlay936.Width - S(8);
-                bPlay4.Left = bPlay936.Left - bPlay4.Width - S(8);
-                lblPresetNote.Width = Math.Max(S(80), bPlay4.Left - lblPresetNote.Left - S(10));
+                if (_loadingUi) return;
+                string t = _segPresetTier.SelectedValue == "6 GB" ? "6 GB" : "4 GB";
+                string cur = string.IsNullOrEmpty(_cfg.PresetId) ? "720p-2x" : _cfg.PresetId;
+                ApplyDaruPreset(cur, t, false);
             };
+            _lblRamChip = new Label { Text = GetRamStatusChip(), Location = P(214, 6), Size = Z(280, 18), AutoEllipsis = true, Font = new Font("Segoe UI", 7.8f, FontStyle.Bold) };
+            _btnUpgradeApply720 = new AccentButton("Apply 720p 2x") { Size = Z(112, 24), Location = P(520, 2), Visible = !string.Equals(_cfg.ConfigVersion, AppVersion, StringComparison.OrdinalIgnoreCase) };
+            _btnUpgradeApply720.Click += (s, e) =>
+            {
+                _cfg.ConfigVersion = AppVersion;
+                string t = (EffectiveVramMode() == "6 GB") ? "6 GB" : "4 GB";
+                ApplyDaruPreset("720p-2x", t, true);
+                _btnUpgradeApply720.Visible = false;
+            };
+            tierHeader.Controls.AddRange(new Control[] { lblPreset, _segPresetTier, _lblRamChip, _btnUpgradeApply720 });
+            tierHeader.Resize += (s, e) =>
+            {
+                _btnUpgradeApply720.Left = tierHeader.ClientSize.Width - _btnUpgradeApply720.Width - S(2);
+                _lblRamChip.Width = Math.Max(S(100), _btnUpgradeApply720.Left - _lblRamChip.Left - S(10));
+            };
+
+            TableLayoutPanel cardRow = new TableLayoutPanel { Dock = DockStyle.Top, Height = S(52), ColumnCount = 4, RowCount = 1, BackColor = _pal.BgElevated, Padding = new Padding(0, S(4), 0, S(4)) };
+            for (int i = 0; i < 4; i++) cardRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
+            _presetCards.Clear();
+            foreach (var pSpec in DaruPresets)
+            {
+                DaruPresetSpec cap = pSpec;
+                Panel card = new Panel { Dock = DockStyle.Fill, Margin = new Padding(S(3), 0, S(3), 0), Cursor = Cursors.Hand, Tag = cap.Id };
+                card.Paint += (s, e) =>
+                {
+                    bool sel = string.Equals(_cfg.PresetId, cap.Id, StringComparison.OrdinalIgnoreCase);
+                    Color bg = sel ? Color.FromArgb(42, 34, 22) : _pal.Surface;
+                    Color br = sel ? _pal.Accent : _pal.Border;
+                    e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                    RectangleF rf = new RectangleF(0.5f, 0.5f, card.Width - 1f, card.Height - 1f);
+                    using (SolidBrush sb = new SolidBrush(_pal.IsDark ? bg : (sel ? Color.FromArgb(255, 243, 220) : _pal.Surface))) Gfx.FillRound(e.Graphics, sb, rf, 6f * _dpi);
+                    using (Pen pen = new Pen(br, sel ? 1.8f : 1f)) Gfx.DrawRound(e.Graphics, pen, rf, 6f * _dpi);
+                    using (Font ft = new Font("Segoe UI", 9.6f, FontStyle.Bold))
+                    using (SolidBrush tb = new SolidBrush(_pal.Fg))
+                        e.Graphics.DrawString(cap.Title, ft, tb, S(10), S(7));
+                    using (Font fb = new Font("Segoe UI", 6.8f, FontStyle.Bold))
+                    using (SolidBrush bb = new SolidBrush(cap.Experimental ? _pal.Warn : _pal.Accent))
+                        e.Graphics.DrawString(cap.Badge, fb, bb, card.Width - S(58), S(9));
+                    using (Font fs = new Font("Segoe UI", 7.4f))
+                    using (SolidBrush sb2 = new SolidBrush(_pal.FgMuted))
+                        e.Graphics.DrawString(cap.Res + " \u00B7 DLSS " + cap.Scale + " \u00B7 FG " + cap.FrameGen, fs, sb2, S(10), S(26));
+                };
+                card.Click += (s, e) =>
+                {
+                    string t = (_segPresetTier != null && _segPresetTier.SelectedValue == "6 GB") ? "6 GB" : "4 GB";
+                    ApplyDaruPreset(cap.Id, t, false);
+                };
+                _presetCards[cap.Id] = card;
+                cardRow.Controls.Add(card);
+            }
+
+            FlowLayoutPanel chipRow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, BackColor = _pal.BgElevated, Padding = new Padding(0, S(3), 0, 0) };
+            _btnChipRain = new AccentButton("Rain Fix: ON") { Size = Z(116, 26), Margin = new Padding(S(2), 0, S(6), 0) };
+            _btnChipRain.Click += (s, e) => { _cfg.RainFix = !_cfg.RainFix; SaveConfigSilent(); RefreshQuickChips(); };
+            _btnChipSm86 = new AccentButton("SM86: OFF") { Size = Z(148, 26), Margin = new Padding(0, 0, S(6), 0) };
+            _btnChipSm86.Click += (s, e) => OnSm86ChipClicked();
+            _btnChipLowLat = new AccentButton("Low-Lat FG: OFF") { Size = Z(128, 26), Margin = new Padding(0, 0, S(6), 0) };
+            _btnChipLowLat.Click += (s, e) => { _cfg.LowLatencyFg = !_cfg.LowLatencyFg; SaveConfigSilent(); RefreshQuickChips(); };
+            _btnChipBackup = new AccentButton("Auto Backup: ON") { Size = Z(134, 26), Margin = new Padding(0, 0, S(6), 0) };
+            _btnChipBackup.Click += (s, e) => { _cfg.AutoSaveBackup = !_cfg.AutoSaveBackup; SaveConfigSilent(); RefreshQuickChips(); };
+            chipRow.Controls.AddRange(new Control[] { _btnChipRain, _btnChipLowLat, _btnChipBackup });
+            Label lblPresetOrigin = new Label { Text = "\u00B7  Tuned from AMER v6.0.1 / TEST2", AutoSize = true, Margin = new Padding(S(8), S(6), 0, 0), Font = new Font("Segoe UI", 7.8f) };
+            _mutedLabels.Add(lblPresetOrigin);
+            chipRow.Controls.Add(lblPresetOrigin);
+            RefreshQuickChips();
+
+            presetBar.Controls.Add(chipRow);
+            presetBar.Controls.Add(cardRow);
+            presetBar.Controls.Add(tierHeader);
 
             _pagePlay.Controls.Add(studioDeck);
             _pagePlay.Controls.Add(MakeSpacer(S(8)));
             _pagePlay.Controls.Add(presetBar);
             _pagePlay.Controls.Add(MakeSpacer(S(10)));
             _pagePlay.Controls.Add(_cardHero);
+        }
+
+        // ====================================================================
+        // Page: MODS (Reuses apps/larp/src/mods.rs + LARP_MODS_DISABLED)
+        // ====================================================================
+        private void BuildModsPage()
+        {
+            _pageMods = new Panel { Dock = DockStyle.Fill, Visible = false };
+            CardPanel hdr = MakeCard(true, S(78));
+            hdr.Dock = DockStyle.Top;
+            Label lbl = new Label { Text = "Mods Manager", Location = P(20, 14), AutoSize = true, Font = new Font("Segoe UI", 13.0f, FontStyle.Bold) };
+            _titleLabels.Add(lbl);
+            _lblModsSummary = new Label { Text = "Loads .dll / .asi from mods\\ (powered by LARP_MODS_DISABLED).", Location = P(20, 42), Size = Z(420, 18), Font = new Font("Segoe UI", 8.2f) };
+            _mutedLabels.Add(_lblModsSummary);
+            AccentButton bAdd = new AccentButton("Add Mod...", true) { Size = Z(104, 30), Location = P(500, 24) };
+            bAdd.Click += (s, e) => AddModFileDialog();
+            AccentButton bOpen = new AccentButton("Open Folder") { Size = Z(104, 30), Location = P(612, 24) };
+            bOpen.Click += (s, e) => { string d = Path.Combine(_larpRoot, "mods"); Directory.CreateDirectory(d); try { Process.Start(d); } catch { } };
+            AccentButton bDisAll = new AccentButton("Disable All") { Size = Z(96, 30), Location = P(724, 24) };
+            bDisAll.Click += (s, e) => DisableAllMods();
+            AccentButton bRef = new AccentButton("Refresh") { Size = Z(78, 30), Location = P(828, 24) };
+            bRef.Click += (s, e) => RefreshModsList();
+            hdr.Controls.AddRange(new Control[] { lbl, _lblModsSummary, bAdd, bOpen, bDisAll, bRef });
+            hdr.Resize += (s, e) =>
+            {
+                int r = hdr.ClientSize.Width - S(16);
+                bRef.Left = r - bRef.Width;
+                bDisAll.Left = bRef.Left - bDisAll.Width - S(8);
+                bOpen.Left = bDisAll.Left - bOpen.Width - S(8);
+                bAdd.Left = bOpen.Left - bAdd.Width - S(8);
+                _lblModsSummary.Width = Math.Max(S(160), bAdd.Left - S(28));
+            };
+
+            CardPanel listCard = MakeCard(false, S(360));
+            listCard.Dock = DockStyle.Fill;
+            listCard.Padding = new Padding(S(12));
+            _modsListPanel = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = _pal.BgElevated };
+            listCard.Controls.Add(_modsListPanel);
+
+            _pageMods.Controls.Add(listCard);
+            _pageMods.Controls.Add(MakeSpacer(S(12)));
+            _pageMods.Controls.Add(hdr);
         }
 
         // ====================================================================
@@ -2197,9 +2416,12 @@ namespace DaruLauncher
             _mutedLabels.Add(_lblSavesVal);
             AccentButton bSavesGuide = new AccentButton("Guide") { Location = P(142, 0), Size = Z(64, 30) };
             bSavesGuide.Click += (s, e) => ShowSaveImportGuide();
-            AccentButton bImportSaves = new AccentButton("Import Saves...") { Location = P(212, 0), Size = Z(148, 30) };
+            AccentButton bBackupNow = new AccentButton("Backup") { Location = P(210, 0), Size = Z(64, 30) };
+            bBackupNow.Click += (s, e) => { string p = RunAutoSaveBackup(true); MessageBox.Show(p != null ? "Save backup created:\n" + p : "No save files found yet.", "Daru \u2014 Save Backup", MessageBoxButtons.OK, MessageBoxIcon.Information); };
+            AccentButton bImportSaves = new AccentButton("Import Saves...") { Location = P(278, 0), Size = Z(112, 30) };
             bImportSaves.Click += (s, e) => ImportSavesFromFolder();
-            savesBox.Controls.AddRange(new Control[] { _lblSavesVal, bSavesGuide, bImportSaves });
+            savesBox.Size = Z(392, 30);
+            savesBox.Controls.AddRange(new Control[] { _lblSavesVal, bSavesGuide, bBackupNow, bImportSaves });
 
             Panel cacheBox = new Panel { Size = Z(290, 30), BackColor = Color.Transparent };
             _lblCacheVal = new Label { Text = "", Location = P(0, 6), Size = Z(134, 20), AutoEllipsis = true, TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI", 8.2f) };
@@ -2208,12 +2430,18 @@ namespace DaruLauncher
             bClearCache.Click += (s, e) => { ClearCompiledShaderCache(); RefreshReadiness(); };
             cacheBox.Controls.AddRange(new Control[] { _lblCacheVal, bClearCache });
 
-            Panel updateBox = new Panel { Size = Z(290, 30), BackColor = Color.Transparent };
-            _lblAdvUpdateVal = new Label { Text = "Local v" + AppVersion, Location = P(0, 6), Size = Z(134, 20), AutoEllipsis = true, TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI", 8.2f) };
+            Panel updateBox = new Panel { Size = Z(424, 30), BackColor = Color.Transparent };
+            _lblAdvUpdateVal = new Label { Text = "Local v" + AppVersion, Location = P(0, 6), Size = Z(120, 20), AutoEllipsis = true, TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI", 8.2f) };
             _mutedLabels.Add(_lblAdvUpdateVal);
-            _btnAdvCheckUpdate = new AccentButton("Check Update") { Location = P(142, 0), Size = Z(148, 30) };
+            _chkPrerelease = new ToggleSwitch(_dpi) { Checked = _cfg.IncludePrereleases, Location = P(126, 4) };
+            _chkPrerelease.CheckedChanged += (s, e) => { if (!_loadingUi) { _cfg.IncludePrereleases = _chkPrerelease.Checked; SaveConfigSilent(); } };
+            Label lblPre = new Label { Text = "Pre", Location = P(174, 6), Size = Z(28, 18), Font = new Font("Segoe UI", 7.8f) };
+            _mutedLabels.Add(lblPre);
+            _btnAdvCheckUpdate = new AccentButton("Check") { Location = P(206, 0), Size = Z(98, 30) };
             _btnAdvCheckUpdate.Click += (s, e) => OnCheckUpdateClicked();
-            updateBox.Controls.AddRange(new Control[] { _lblAdvUpdateVal, _btnAdvCheckUpdate });
+            _btnRollbackUpdate = new AccentButton("Rollback") { Location = P(310, 0), Size = Z(104, 30), Enabled = !string.IsNullOrEmpty(_cfg.LastUpdateBackupDir) && Directory.Exists(_cfg.LastUpdateBackupDir) };
+            _btnRollbackUpdate.Click += (s, e) => RollbackLastUpdate();
+            updateBox.Controls.AddRange(new Control[] { _lblAdvUpdateVal, _chkPrerelease, lblPre, _btnAdvCheckUpdate, _btnRollbackUpdate });
 
             AddRow(flp, "Game Directory", "Folder containing game_scarlett_master.exe.", folderBox);
             AddRow(flp, "Upscalers (DLSS / FSR / XeSS)", "SHA-256 verified upscaling DLLs installed into bin\\.", rtBox);
@@ -2755,18 +2983,21 @@ namespace DaruLauncher
         private void SwitchPage(string name)
         {
             _pagePlay.Visible = name == "Play";
+            _pageMods.Visible = name == "Mods";
             _pageSetup.Visible = name == "Setup";
             _pageSettings.Visible = name == "Settings";
             _pageLogs.Visible = name == "Logs";
             _pageGtx.Visible = name == "Gtx";
             _navPlay.Active = name == "Play";
+            _navMods.Active = name == "Mods";
             _navSetup.Active = name == "Setup";
             _navSettings.Active = name == "Settings";
             _navLogs.Active = name == "Logs";
             _navGtx.Active = name == "Gtx";
-            _navPlay.Invalidate(); _navSetup.Invalidate(); _navSettings.Invalidate(); _navLogs.Invalidate(); _navGtx.Invalidate();
+            _navPlay.Invalidate(); _navMods.Invalidate(); _navSetup.Invalidate(); _navSettings.Invalidate(); _navLogs.Invalidate(); _navGtx.Invalidate();
             if (name == "Settings") SwitchSettingsSub("up");
             if (name == "Gtx") RefreshGtxPageUi();
+            if (name == "Mods") RefreshModsList();
         }
 
         private void SwitchSettingsSub(string sub)
@@ -2788,7 +3019,7 @@ namespace DaruLauncher
             _topBar.BackColor = _pal.BgElevated;
             _bottomBar.BackColor = _pal.BgElevated;
             _contentHost.BackColor = _pal.Bg;
-            _pagePlay.BackColor = _pal.Bg; _pageSetup.BackColor = _pal.Bg; _pageSettings.BackColor = _pal.Bg; _pageLogs.BackColor = _pal.Bg; _pageGtx.BackColor = _pal.Bg;
+            _pagePlay.BackColor = _pal.Bg; _pageMods.BackColor = _pal.Bg; _pageSetup.BackColor = _pal.Bg; _pageSettings.BackColor = _pal.Bg; _pageLogs.BackColor = _pal.Bg; _pageGtx.BackColor = _pal.Bg;
             if (_bentoGrid != null) _bentoGrid.BackColor = _pal.Bg;
             _btnThemeToggle.Text = _pal.IsDark ? "Theme: Dark" : "Theme: Light";
             NativeApi.SetTitleBarTheme(Handle, _pal.IsDark);
@@ -2816,7 +3047,7 @@ namespace DaruLauncher
                 {
                     if (c.Tag as string == "status_ok") c.ForeColor = _pal.Ok;
                     else if (c.Tag as string == "status_warn") c.ForeColor = _pal.Warn;
-                    else if (c.Tag as string == "brand_gold") c.ForeColor = _pal.IsDark ? Color.FromArgb(54, 214, 231) : Color.FromArgb(196, 59, 76);
+                    else if (c.Tag as string == "brand_gold") c.ForeColor = _pal.Accent;
                     else if (_mutedLabels.Contains((Label)c)) c.ForeColor = _pal.FgMuted;
                     else c.ForeColor = _pal.Fg;
                 }
@@ -4014,7 +4245,7 @@ namespace DaruLauncher
                 {
                     using (LinearGradientBrush br = new LinearGradientBrush(
                         new Point(0, 0), new Point(Math.Max(1, accentTop.Width), 0),
-                        Color.FromArgb(255, 46, 136), Color.FromArgb(54, 214, 231)))
+                        _pal.Accent, _pal.AccentDark))
                         e.Graphics.FillRectangle(br, 0, 0, accentTop.Width, accentTop.Height);
                 };
 
@@ -4102,7 +4333,7 @@ namespace DaruLauncher
         // ====================================================================
         // Launch Engine (Silent Universal Best Practices Under the Hood)
         // ====================================================================
-        private void LaunchGame(bool precompile)
+        private void LaunchGame(bool precompile, bool fastOnlyDrawn = true)
         {
             if (_downloadingRuntimes || (_activeProc != null && !_activeProc.HasExited)) return;
 
@@ -4291,23 +4522,31 @@ namespace DaruLauncher
             env["LARP_ASYNC_RESIDENT"] = "1";
             env["LARP_DEFER_BARRIERS"] = "0";
             env["LARP_THIN_EARLY_PRIORITY"] = "0";
-            env["LARP_PSO_LRU"] = "0";
-            env["LARP_EXTREME_TUNE"] = "0";
+            // Apply tuned Daru 4 GB / 6 GB / 936p runtime env + Rain Fix + Low-Latency FG toggle
             string effVram = EffectiveVramMode();
-            if (effVram == "4 GB" || effVram == "936p" || effVram == "6 GB")
+            bool is6Gb = (effVram == "6 GB");
+            bool is4GbOr936 = (effVram == "4 GB" || effVram == "936p");
+            env["LARP_RAIN_FIX"] = _cfg.RainFix ? "1" : "0";
+            env["LARP_FG_FENCE_CAP"] = _cfg.LowLatencyFg ? "0" : "1";
+            if (!string.IsNullOrWhiteSpace(_cfg.DisabledMods))
+                env["LARP_MODS_DISABLED"] = _cfg.DisabledMods.Trim();
+
+            if (is4GbOr936 || is6Gb)
             {
+                env["LARP_PSO_LRU"] = "1";
+                env["LARP_PSO_LRU_COLD_FRAMES"] = "5400";
+                env["LARP_PSO_LRU_MAX_EVICT"] = "8";
+                env["LARP_KEPT_MIPS_MB"] = is6Gb ? "64" : "16";
                 env["LARP_TIER_A_TUNE"] = "1";
                 env["LARP_UI_HALF"] = "1";
                 env["LARP_FG_TURN_RESET"] = "8";
-                if (effVram == "4 GB" || effVram == "936p")
-                {
-                    env["LARP_VOL_RAYMARCH_LOW"] = "1";
-                    env["LARP_SUN_ATLAS"] = "1024";
-                    env["LARP_REFLEX_WITH_XEFG"] = "1";
-                }
+                env["LARP_VOL_RAYMARCH_LOW"] = is6Gb ? "0" : "1";
+                env["LARP_SUN_ATLAS"] = is6Gb ? "1536" : "1024";
+                if (is4GbOr936) env["LARP_REFLEX_WITH_XEFG"] = "1";
             }
             else
             {
+                env["LARP_PSO_LRU"] = "0";
                 env["LARP_UI_HALF"] = "0";
             }
             bool rrActive = _cfg.DlssRr && _gpu.IsNvidia && File.Exists(Path.Combine(_larpRoot, @"bin\dlss\nvngx_dlssd.dll")) && IsEffectiveRtOn();
@@ -4324,6 +4563,7 @@ namespace DaruLauncher
             {
                 var rrIni = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 rrIni["ray_reconstruction"] = rrActive ? "on" : "off";
+                rrIni["rain_fix"] = _cfg.RainFix ? "on" : "off";
                 if (rrActive) rrIni["rr_preset"] = env["LARP_RR_PRESET"];
                 GameSettingsIni.Save(GameSettingsIni.GetPath(_larpRoot), rrIni);
             }
@@ -4387,6 +4627,21 @@ namespace DaruLauncher
             env["LARP_FRAME_GENERATION"] = _cfg.FrameGen;
             if (_cfg.FrameGen != "off" && !precompile)
             {
+                // SM86 M-INT8 + CUDA XeSS-FG branch FIRST so 3x never collides with MFG Unlocker (winmm.dll).
+                bool useSm86 = _cfg.Sm86Enabled && _gpu.IsNvidia && !_gpu.IsGtx16 && HasSm86Files();
+                if (useSm86)
+                {
+                    MirrorGenBToStreamline();
+                    env["LARP_FRAME_GENERATOR"] = "dlss";
+                    env["LARP_FG_BACKEND"] = "streamline";
+                    env["LARP_XESS_FG"] = "0";
+                    env["LARP_MFG_UNLOCKER"] = "0";
+                    env["LARP_FG_TURN_RESET"] = "8";
+                    env["LARP_PRESENT_QUEUE"] = "1";
+                    if (effReflex == "off") env["LARP_REFLEX"] = "boost";
+                }
+                else
+                {
                 string fgBack = EffectiveFgBackend();
                 env["LARP_FRAME_GENERATOR"] = fgBack;
                 // Explicitly select FG backend so menu_style.ini cannot hijack XeSS/MVFG/FSR into Streamline.
@@ -4429,6 +4684,7 @@ namespace DaruLauncher
                         env["LARP_FG_BACKEND"] = "streamline";
                     }
                 }
+                }
             }
             else
             {
@@ -4451,7 +4707,12 @@ namespace DaruLauncher
 
             int streamMb;
             if (_cfg.StreamBudget != "Auto" && int.TryParse(_cfg.StreamBudget, out streamMb) && streamMb > 0)
-            { args.Add("--stream-budget"); args.Add(streamMb.ToString(CultureInfo.InvariantCulture)); }
+            {
+                if (is4GbOr936 && streamMb < 3072) streamMb = 3072; // Lower than 3072 breaks autosave/phone/map on 4 GB.
+                args.Add("--stream-budget"); args.Add(streamMb.ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (!precompile && _cfg.AutoSaveBackup) RunAutoSaveBackup(false);
 
             if (_cfg.SkipIntro) { args.Add("--"); args.Add("-skipToIIS"); }
 
@@ -4463,6 +4724,7 @@ namespace DaruLauncher
             if (precompile)
             {
                 env["LARP_PRELOAD"] = "1";
+                env["LARP_ONLY_DRAWN"] = fastOnlyDrawn ? "1" : "0";
                 env["LARP_CORES"] = "free";
                 env["LARP_PIPELINE_HOLD_PRIORITY"] = "normal";
                 env["LARP_PRELOAD_FLUSH_S"] = "120";
@@ -5594,9 +5856,378 @@ namespace DaruLauncher
             }
         }
 
+        // ====================================================================
+        // Daru v1.2.0 Helpers: Presets, Custom Res, Mods, SM86, Backups & Auto-Updater
+        // ====================================================================
+        public static bool IsValidCustomResolution(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return false;
+            string[] parts = raw.Trim().Split('x', 'X');
+            if (parts.Length != 2) return false;
+            int w, h;
+            if (!int.TryParse(parts[0].Trim(), out w) || !int.TryParse(parts[1].Trim(), out h)) return false;
+            return w >= 640 && w <= 7680 && h >= 360 && h <= 4320 && (w % 2 == 0) && (h % 2 == 0);
+        }
+
+        private string GetRamStatusChip()
+        {
+            try
+            {
+                var ms = NativeApi.GetMemoryStatus();
+                double freeGb = ms.ullAvailPhys / (1024.0 * 1024.0 * 1024.0);
+                double commitGb = ms.ullAvailPageFile / (1024.0 * 1024.0 * 1024.0);
+                if (freeGb < 4.0) return string.Format(CultureInfo.InvariantCulture, "\u26A0 RAM low: {0:F1} GB free \u00B7 Pagefile {1:F0} GB", freeGb, commitGb);
+                return string.Format(CultureInfo.InvariantCulture, "\u25CF RAM {0:F1} GB free \u00B7 Commit {1:F0} GB", freeGb, commitGb);
+            }
+            catch { return ""; }
+        }
+
+        private void RefreshQuickChips()
+        {
+            if (_btnChipRain != null) { _btnChipRain.Text = _cfg.RainFix ? "Rain Fix: ON" : "Rain Fix: OFF"; _btnChipRain.Primary = _cfg.RainFix; _btnChipRain.Invalidate(); }
+            if (_btnSm86Main != null)
+            {
+                bool has = HasSm86Files();
+                if (_installingSm86) { _btnSm86Main.Text = "Downloading SM86..."; _btnSm86Main.Enabled = false; }
+                else if (has) { _btnSm86Main.Text = _cfg.Sm86Enabled ? "SM86 M-INT8: ON" : "SM86 M-INT8: OFF"; _btnSm86Main.Primary = _cfg.Sm86Enabled; _btnSm86Main.Enabled = true; }
+                else { _btnSm86Main.Text = "Install SM86 Frame Gen"; _btnSm86Main.Primary = true; _btnSm86Main.Enabled = true; }
+                _btnSm86Main.Invalidate();
+            }
+            if (_lblSm86RowDesc != null)
+            {
+                bool has = HasSm86Files();
+                _lblSm86RowDesc.Text = _installingSm86
+                    ? "Downloading & verifying dlssg_for_sm86 v0.4.3-bugfix2..."
+                    : (has ? (_cfg.Sm86Enabled ? "Installed & active (M-INT8 + CUDA XeSS-FG, Gen-B mirrored)" : "Installed (click button to turn ON)") : "Required for smoothest FPS \u00B7 1-click download & install (~139 MB, SHA-256 verified)");
+            }
+            if (_btnChipLowLat != null) { _btnChipLowLat.Text = _cfg.LowLatencyFg ? "Low-Lat FG: ON" : "Low-Lat FG: OFF"; _btnChipLowLat.Primary = _cfg.LowLatencyFg; _btnChipLowLat.Invalidate(); }
+            if (_btnChipBackup != null) { _btnChipBackup.Text = _cfg.AutoSaveBackup ? "Auto Backup: ON" : "Auto Backup: OFF"; _btnChipBackup.Primary = _cfg.AutoSaveBackup; _btnChipBackup.Invalidate(); }
+            foreach (var kv in _presetCards) kv.Value.Invalidate();
+        }
+
+        private void ApplyDaruPreset(string presetId, string vramTier, bool showSummary)
+        {
+            DaruPresetSpec p = FindPreset(presetId);
+            bool is6 = string.Equals(vramTier, "6 GB", StringComparison.OrdinalIgnoreCase);
+            _loadingUi = true;
+            try
+            {
+                _cfg.PresetId = p.Id;
+                _cfg.VramMode = is6 ? "6 GB" : "4 GB";
+                _cfg.Optimize4GbVram = !is6;
+                _cfg.Optimize6GbVram = is6;
+                _cfg.Console = "series-s";
+                _cfg.Resolution = p.Res;
+                _cfg.UpscalerScale = p.Scale;
+                _cfg.Sharpening = p.Sharp;
+                _cfg.FrameGen = p.FrameGen;
+                _cfg.FpsCap = "60";
+                _cfg.ForceAf = is6 ? "16" : "8";
+                _cfg.StreamBudget = "Auto";
+                if (!_cfg.GtxMode && _gpu.IsNvidia && !_gpu.IsGtx16 && !_gpu.IsLegacyNoMesh)
+                {
+                    _cfg.Upscaler = "dlss";
+                    _cfg.DlssPreset = "L";
+                    _cfg.Reflex = "boost";
+                    _cfg.FrameGenerator = "xess";
+                }
+                else
+                {
+                    _cfg.Upscaler = "fsr";
+                    _cfg.FrameGenerator = "fsr";
+                }
+
+                string iniPath = GameSettingsIni.GetPath(_larpRoot);
+                Directory.CreateDirectory(Path.GetDirectoryName(iniPath));
+                var kv = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                kv["texture_detail"] = is6 ? "full" : "1 level down";
+                kv["crowd_density"] = is6 ? "75%" : "50%";
+                kv["traffic_density"] = is6 ? "75%" : "50%";
+                kv["vrs_enabled"] = "on";
+                kv["vehicle_hd_count"] = is6 ? "2" : "0";
+                kv["small_cull_threshold"] = is6 ? "0.5" : "1";
+                kv["max_tex_upgrades_per_frame"] = "20";
+                kv["object_detail_distance"] = "0.5";
+                kv["motion_blur"] = "on";
+                kv["depth_of_field"] = "on";
+                kv["vignette"] = "on";
+                kv["film_grain"] = "on";
+                kv["lens_flares"] = "on";
+                kv["chromatic_aberration"] = "off";
+                kv["color_filter"] = "Off";
+                kv["rt_local_shadows"] = "low";
+                kv["rt_lod_light_shadows"] = "off";
+                kv["rt_directional_shadows"] = "low";
+                kv["bvh_quality"] = "low";
+                kv["directional_shadow_quality"] = is6 ? "medium" : "low";
+                kv["rain_fix"] = _cfg.RainFix ? "on" : "off";
+                GameSettingsIni.Save(iniPath, kv);
+
+                if (_qRes != null) _qRes.SelectedValue = _cfg.Resolution;
+                if (_qScale != null) _qScale.SelectedValue = _cfg.UpscalerScale;
+                if (_qFg != null) _qFg.SelectedValue = _cfg.FrameGen;
+                if (_qUpscaler != null) _qUpscaler.SelectedValue = _cfg.Upscaler;
+                if (_qFgBackend != null) _qFgBackend.SelectedValue = _cfg.FrameGenerator;
+                if (_qConsole != null) _qConsole.SelectedValue = "Series S";
+                if (_qFps != null) _qFps.SelectedValue = _cfg.FpsCap;
+                if (_segPresetTier != null) _segPresetTier.SelectedValue = _cfg.VramMode;
+                if (_qOpt4Gb != null) _qOpt4Gb.Checked = !is6;
+                if (_qOpt6Gb != null) _qOpt6Gb.Checked = is6;
+                if (_ddScale != null) _ddScale.SelectedValue = _cfg.UpscalerScale;
+                if (_ddFgGen != null) _ddFgGen.SelectedValue = _cfg.FrameGen;
+                if (_ddFgBackend != null) _ddFgBackend.SelectedValue = _cfg.FrameGenerator;
+                if (_ddSharpening != null) _ddSharpening.SelectedValue = _cfg.Sharpening;
+                if (_ddDlssPreset != null) _ddDlssPreset.SelectedValue = _cfg.DlssPreset;
+                if (_segForceAf != null) _segForceAf.SelectedValue = _cfg.ForceAf;
+                if (_segReflex != null) _segReflex.SelectedValue = _cfg.Reflex;
+                LoadIniRows();
+            }
+            finally { _loadingUi = false; }
+            SaveConfigSilent();
+            RefreshQuickChips();
+            RefreshGpuTileDesc();
+            RefreshReadiness();
+            if (showSummary)
+            {
+                string extra = is6
+                    ? "6 GB tier: texture_detail=full, AF 16, C75, HD vehicles=2, KEPT_MIPS=64, SUN_ATLAS=1536, VOL_RAYMARCH_LOW=0\n(Note: switching 4 GB <-> 6 GB briefly refreshes the pipeline manifest.)"
+                    : "4 GB tier: texture_detail=1 level down, AF 8, C50, HD vehicles=0, KEPT_MIPS=16, SUN_ATLAS=1024, VOL_RAYMARCH_LOW=1, stream_budget>=3072";
+                MessageBox.Show("Applied " + p.Title + " (" + _cfg.VramMode + "):\n\n" + p.Res + ", DLSS " + p.Scale + " Preset L, FG " + p.FrameGen + "\n" + extra + "\nShared: PSO_LRU=1 (5400/8), VRS ON, Cinematic FX ON, Rain Fix " + (_cfg.RainFix ? "ON" : "OFF"),
+                    "Daru \u2014 Preset Applied", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+
+        private bool HasSm86Files()
+        {
+            string binDir = Path.Combine(_larpRoot, "bin");
+            return File.Exists(Path.Combine(binDir, "version.dll"))
+                && File.Exists(Path.Combine(binDir, "dlssg_sm86.ini"))
+                && Directory.Exists(Path.Combine(binDir, "dlssg_sm86"));
+        }
+
+        private void MirrorGenBToStreamline()
+        {
+            try
+            {
+                string dlssDir = Path.Combine(_larpRoot, @"bin\dlss");
+                string slDir = Path.Combine(_larpRoot, @"bin\streamline");
+                Directory.CreateDirectory(slDir);
+                foreach (string name in new[] { "nvngx_dlssg.dll", "nvngx_dlss.dll" })
+                {
+                    string src = Path.Combine(dlssDir, name);
+                    string dst = Path.Combine(slDir, name);
+                    if (File.Exists(src) && !File.Exists(dst)) File.Copy(src, dst, false);
+                }
+            }
+            catch { }
+        }
+
+        private const string Sm86ZipUrl = "https://github.com/sdli1995/dlssg_for_sm86/releases/download/0.4.3-bugfix2/dlssg-release-0.4.3-bugfix2-x64.zip";
+        private const string Sm86ZipSha256 = "032735c063d372d52961ca4583d449fa2f800be74d5d6373da3ee9b574bc0860";
+
+        private void OnSm86ChipClicked()
+        {
+            if (_installingSm86) return;
+            if (HasSm86Files())
+            {
+                _cfg.Sm86Enabled = !_cfg.Sm86Enabled;
+                if (_cfg.Sm86Enabled) MirrorGenBToStreamline();
+                SaveConfigSilent();
+                RefreshQuickChips();
+                return;
+            }
+            // One-click download & install directly from official GitHub release (no Yes/No/Cancel dialog).
+            _installingSm86 = true;
+            if (_progPreload != null) { _progPreload.Visible = true; _progPreload.Value = 0; }
+            if (_lblPreloadStat != null) { _lblPreloadStat.Visible = true; _lblPreloadStat.Text = "0%"; }
+            if (_lblHeroStatus != null) _lblHeroStatus.Text = "Downloading SM86 Frame Gen (0.4.3-bugfix2)...";
+            RefreshQuickChips();
+            string root = _larpRoot;
+            Thread t = new Thread(() =>
+            {
+                string err = null;
+                int copied = 0;
+                string tmpZip = Path.Combine(root, ".sm86-download.zip");
+                try
+                {
+                    ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                    using (WebClient wc = new WebClient())
+                    {
+                        wc.Headers.Add("User-Agent", "DaruLauncher/" + AppVersion);
+                        ManualResetEvent done = new ManualResetEvent(false);
+                        Exception dlErr = null;
+                        wc.DownloadProgressChanged += (ds, de) =>
+                        {
+                            if (!IsHandleCreated || IsDisposed) return;
+                            try
+                            {
+                                int pct = Math.Max(0, Math.Min(90, (int)(de.ProgressPercentage * 0.9)));
+                                BeginInvoke(new Action(() =>
+                                {
+                                    if (_progPreload != null) _progPreload.Value = pct;
+                                    if (_lblPreloadStat != null) _lblPreloadStat.Text = de.ProgressPercentage + "%";
+                                    if (_lblHeroStatus != null) _lblHeroStatus.Text = string.Format(CultureInfo.InvariantCulture, "Downloading SM86: {0:F0} / {1:F0} MB", de.BytesReceived / 1048576.0, Math.Max(1, de.TotalBytesToReceive) / 1048576.0);
+                                }));
+                            }
+                            catch { }
+                        };
+                        wc.DownloadFileCompleted += (ds, de) => { dlErr = de.Error; done.Set(); };
+                        wc.DownloadFileAsync(new Uri(Sm86ZipUrl), tmpZip);
+                        done.WaitOne();
+                        if (dlErr != null) throw dlErr;
+                    }
+                    string actualSha;
+                    using (SHA256 sha = SHA256.Create())
+                    using (FileStream fs = File.OpenRead(tmpZip))
+                        actualSha = BitConverter.ToString(sha.ComputeHash(fs)).Replace("-", "").ToLowerInvariant();
+                    if (!string.Equals(actualSha, Sm86ZipSha256, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException("SHA-256 mismatch on SM86 zip (got " + actualSha + ").");
+
+                    string binDir = Path.Combine(root, "bin");
+                    Directory.CreateDirectory(binDir);
+                    using (ZipArchive za = ZipFile.OpenRead(tmpZip))
+                    {
+                        foreach (ZipArchiveEntry e in za.Entries)
+                        {
+                            if (string.IsNullOrEmpty(e.Name)) continue;
+                            string norm = e.FullName.Replace('\\', '/');
+                            int smIdx = norm.IndexOf("dlssg_sm86/", StringComparison.OrdinalIgnoreCase);
+                            string rel = null;
+                            if (norm.EndsWith("/version.dll", StringComparison.OrdinalIgnoreCase) || string.Equals(norm, "version.dll", StringComparison.OrdinalIgnoreCase)) rel = "version.dll";
+                            else if (smIdx >= 0) rel = norm.Substring(smIdx).Replace('/', '\\');
+                            if (rel == null) continue;
+                            string dst = Path.Combine(binDir, rel);
+                            Directory.CreateDirectory(Path.GetDirectoryName(dst));
+                            e.ExtractToFile(dst, true);
+                            copied++;
+                        }
+                    }
+                    string smIni = "[General]\r\nEnabled=1\r\n\r\n[FrameGeneration]\r\nEngine=XeSS\r\nMaxGeneratedFrames=3\r\n\r\n[DLSSG]\r\nOptimized=1\r\nMode=Quality\r\nPreset=A\r\n\r\n[XeSSFG]\r\nMode=Quality\r\nFlowResolution=Middle\r\nUseHudless=Auto\r\n\r\n[SuperResolution]\r\nMode=M-INT8\r\n\r\n[RayReconstruction]\r\nMode=Off\r\n\r\n[Runtime]\r\nMode=Bundled\r\n";
+                    File.WriteAllText(Path.Combine(binDir, "dlssg_sm86.ini"), smIni, new UTF8Encoding(false));
+                }
+                catch (Exception ex) { err = ex.Message; }
+                finally { try { if (File.Exists(tmpZip)) File.Delete(tmpZip); } catch { } }
+
+                if (!IsHandleCreated || IsDisposed) return;
+                try
+                {
+                    BeginInvoke(new Action(() =>
+                    {
+                        _installingSm86 = false;
+                        if (_progPreload != null) _progPreload.Visible = false;
+                        if (_lblPreloadStat != null) _lblPreloadStat.Visible = false;
+                        if (err != null)
+                        {
+                            if (_lblHeroStatus != null) _lblHeroStatus.Text = "SM86 install failed: " + err;
+                            MessageBox.Show("SM86 download/install failed:\n" + err, "Daru \u2014 SM86", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        }
+                        else
+                        {
+                            MirrorGenBToStreamline();
+                            _cfg.Sm86Enabled = true;
+                            SaveConfigSilent();
+                            if (_lblHeroStatus != null) _lblHeroStatus.Text = "SM86 Frame Gen installed (" + copied + " files) and enabled!";
+                        }
+                        RefreshQuickChips();
+                    }));
+                }
+                catch { _installingSm86 = false; }
+            }) { IsBackground = true };
+            t.Start();
+        }
+
+        private HashSet<string> GetDisabledModsSet()
+        {
+            HashSet<string> set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (!string.IsNullOrWhiteSpace(_cfg.DisabledMods))
+                foreach (string part in _cfg.DisabledMods.Split(',')) { string t = part.Trim(); if (t.Length > 0) set.Add(t); }
+            return set;
+        }
+
+        private void RefreshModsList()
+        {
+            if (_modsListPanel == null) return;
+            _modsListPanel.SuspendLayout();
+            _modsListPanel.Controls.Clear();
+            string modsDir = Path.Combine(_larpRoot, "mods");
+            Directory.CreateDirectory(modsDir);
+            string[] files = Directory.GetFiles(modsDir, "*.*", SearchOption.TopDirectoryOnly)
+                .Where(f => f.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".asi", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase).ToArray();
+            HashSet<string> disabled = GetDisabledModsSet();
+            if (_lblModsSummary != null)
+                _lblModsSummary.Text = files.Length == 0
+                    ? "No .dll / .asi mods in mods\\ yet. Click Add Mod... to install one."
+                    : string.Format("{0} mod(s) found \u00B7 {1} enabled (via LARP_MODS_DISABLED).", files.Length, files.Count(f => !disabled.Contains(Path.GetFileName(f))));
+            foreach (string path in files)
+            {
+                string fname = Path.GetFileName(path);
+                Panel row = new Panel { Size = new Size(Math.Max(S(500), _modsListPanel.ClientSize.Width - S(28)), S(42)), BackColor = _pal.Surface, Margin = new Padding(0, 0, 0, S(6)) };
+                CheckBox cb = new CheckBox { Text = fname, Checked = !disabled.Contains(fname), Location = P(12, 10), AutoSize = true, ForeColor = _pal.Fg, Font = new Font("Segoe UI", 9.0f, FontStyle.Bold) };
+                cb.CheckedChanged += (s, e) =>
+                {
+                    HashSet<string> d = GetDisabledModsSet();
+                    if (cb.Checked) d.Remove(fname); else d.Add(fname);
+                    _cfg.DisabledMods = string.Join(",", d.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray());
+                    SaveConfigSilent();
+                    RefreshModsList();
+                };
+                long kb = 0; try { kb = new FileInfo(path).Length / 1024; } catch { }
+                Label sz = new Label { Text = kb + " KB", AutoSize = true, Location = new Point(row.Width - S(84), S(12)), ForeColor = _pal.FgMuted, Font = new Font("Segoe UI", 8.0f) };
+                row.Controls.AddRange(new Control[] { cb, sz });
+                _modsListPanel.Controls.Add(row);
+            }
+            _modsListPanel.ResumeLayout();
+        }
+
+        private void AddModFileDialog()
+        {
+            using (OpenFileDialog ofd = new OpenFileDialog { Filter = "Mod files (*.dll;*.asi)|*.dll;*.asi", Multiselect = true, Title = "Add mod DLL / ASI" })
+            {
+                if (ofd.ShowDialog() != DialogResult.OK) return;
+                string modsDir = Path.Combine(_larpRoot, "mods");
+                Directory.CreateDirectory(modsDir);
+                foreach (string f in ofd.FileNames) File.Copy(f, Path.Combine(modsDir, Path.GetFileName(f)), true);
+                RefreshModsList();
+            }
+        }
+
+        private void DisableAllMods()
+        {
+            string modsDir = Path.Combine(_larpRoot, "mods");
+            if (!Directory.Exists(modsDir)) return;
+            var all = Directory.GetFiles(modsDir, "*.*", SearchOption.TopDirectoryOnly)
+                .Where(f => f.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".asi", StringComparison.OrdinalIgnoreCase))
+                .Select(Path.GetFileName).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray();
+            _cfg.DisabledMods = string.Join(",", all);
+            SaveConfigSilent();
+            RefreshModsList();
+        }
+
+        private string RunAutoSaveBackup(bool manual)
+        {
+            try
+            {
+                string src = Path.Combine(_larpRoot, @"data\7952987A\saves");
+                if (!HasAnyFile(src)) return null;
+                string root = Path.Combine(_larpRoot, "save-backups");
+                Directory.CreateDirectory(root);
+                string tag = (manual ? "manual-" : "auto-") + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                string dst = Path.Combine(root, tag);
+                CopyDirectory(src, dst);
+                if (!manual)
+                {
+                    var autos = Directory.GetDirectories(root, "auto-*").OrderByDescending(d => d, StringComparer.OrdinalIgnoreCase).ToArray();
+                    for (int i = 5; i < autos.Length; i++) { try { Directory.Delete(autos[i], true); } catch { } }
+                }
+                return dst;
+            }
+            catch { return null; }
+        }
+
         private void OnCheckUpdateClicked()
         {
-            if (_downloadingRuntimes) return;
+            if (_downloadingRuntimes || _updatingApp) return;
             CheckForUpdatesAsync(true);
         }
 
@@ -5604,12 +6235,21 @@ namespace DaruLauncher
         private const string DaruReleasesUrl = "https://github.com/devadobe11-pixel/daru-launcher/releases";
         private bool _checkingUpdate;
 
-        private static bool IsNewerVersion(string tag, string current)
+        public static bool IsNewerVersion(string tag, string current)
         {
-            string a = (tag ?? "").Trim().TrimStart('v', 'V').Split('-')[0];
-            string b = (current ?? "").Trim().TrimStart('v', 'V').Split('-')[0];
+            string ta = (tag ?? "").Trim().TrimStart('v', 'V');
+            string tb = (current ?? "").Trim().TrimStart('v', 'V');
+            string[] pa = ta.Split(new[] { '-' }, 2);
+            string[] pb = tb.Split(new[] { '-' }, 2);
             Version va, vb;
-            return Version.TryParse(a, out va) && Version.TryParse(b, out vb) && va > vb;
+            if (!Version.TryParse(pa[0], out va) || !Version.TryParse(pb[0], out vb)) return false;
+            if (va != vb) return va > vb;
+            bool aPre = pa.Length > 1 && pa[1].Length > 0;
+            bool bPre = pb.Length > 1 && pb[1].Length > 0;
+            if (!aPre && bPre) return true;   // 1.2.0 > 1.2.0-pre
+            if (aPre && !bPre) return false;  // 1.2.0-pre < 1.2.0
+            if (aPre && bPre) return string.Compare(pa[1], pb[1], StringComparison.OrdinalIgnoreCase) > 0;
+            return false;
         }
 
         private void CheckForUpdatesAsync(bool interactive)
@@ -5617,13 +6257,17 @@ namespace DaruLauncher
             if (_checkingUpdate) return;
             _checkingUpdate = true;
             if (interactive && _lblAdvUpdateVal != null) _lblAdvUpdateVal.Text = "Checking...";
+            bool wantPre = _cfg.IncludePrereleases;
             Thread t = new Thread(() =>
             {
-                string tag = null, url = null, err = null;
+                string tag = null, url = null, zipUrl = null, zipName = null, sumsUrl = null, err = null;
                 try
                 {
                     ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-                    HttpWebRequest req = (HttpWebRequest)WebRequest.Create("https://api.github.com/repos/" + DaruRepo + "/releases/latest");
+                    string api = wantPre
+                        ? ("https://api.github.com/repos/" + DaruRepo + "/releases?per_page=10")
+                        : ("https://api.github.com/repos/" + DaruRepo + "/releases/latest");
+                    HttpWebRequest req = (HttpWebRequest)WebRequest.Create(api);
                     req.UserAgent = "DaruLauncher/" + AppVersion;
                     req.Accept = "application/vnd.github+json";
                     req.Timeout = 8000;
@@ -5634,9 +6278,12 @@ namespace DaruLauncher
                         string json = sr.ReadToEnd();
                         Match mt = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
                         Match mu = Regex.Match(json, "\"html_url\"\\s*:\\s*\"(https://github\\.com/[^\"]+)\"");
+                        Match mz = Regex.Match(json, "\"browser_download_url\"\\s*:\\s*\"(https://github\\.com/" + Regex.Escape(DaruRepo) + "/releases/download/[^\"]*DaruLauncher-[^\"]*Win64\\.zip)\"");
+                        Match ms = Regex.Match(json, "\"browser_download_url\"\\s*:\\s*\"(https://github\\.com/" + Regex.Escape(DaruRepo) + "/releases/download/[^\"]*SHA256SUMS\\.txt)\"");
                         if (mt.Success) tag = mt.Groups[1].Value.Trim();
-                        if (mu.Success && mu.Groups[1].Value.StartsWith("https://github.com/" + DaruRepo + "/", StringComparison.OrdinalIgnoreCase))
-                            url = mu.Groups[1].Value;
+                        if (mu.Success) url = mu.Groups[1].Value;
+                        if (mz.Success) { zipUrl = mz.Groups[1].Value; zipName = Path.GetFileName(new Uri(zipUrl).AbsolutePath); }
+                        if (ms.Success) sumsUrl = ms.Groups[1].Value;
                     }
                 }
                 catch (WebException wex)
@@ -5656,36 +6303,156 @@ namespace DaruLauncher
                         bool hasUpdate = !string.IsNullOrEmpty(tag) && IsNewerVersion(tag, AppVersion);
                         if (hasUpdate)
                         {
-                            string targetUrl = string.IsNullOrEmpty(url) ? DaruReleasesUrl : url;
+                            _pendingUpdateTag = tag;
+                            _pendingUpdateZipUrl = zipUrl ?? "";
+                            _pendingUpdateZipName = zipName ?? "";
+                            _pendingUpdateSumsUrl = sumsUrl ?? "";
                             if (_lblAdvUpdateVal != null) _lblAdvUpdateVal.Text = tag + " available";
                             if (_btnCheckUpdate != null) _btnCheckUpdate.Text = "Update " + tag;
-                            if (interactive)
+                            if (_updateBanner != null && _lblUpdateBanner != null)
                             {
-                                DialogResult dr = MessageBox.Show(
-                                    "New Daru Launcher release available: " + tag + " (you have v" + AppVersion + ").\n\nOpen the GitHub release page to download it?",
-                                    "Daru Launcher \u2014 Update Available",
-                                    MessageBoxButtons.YesNo,
-                                    MessageBoxIcon.Information);
-                                if (dr == DialogResult.Yes) { try { Process.Start(targetUrl); } catch { } }
+                                _lblUpdateBanner.Text = "Daru " + tag + " is available (saves, cache & config stay safe) \u2014 click to update automatically.";
+                                _updateBanner.Visible = true;
                             }
+                            if (interactive) OnUpdateBannerClicked(url);
                         }
                         else if (err != null)
                         {
                             if (_lblAdvUpdateVal != null) _lblAdvUpdateVal.Text = "v" + AppVersion + " (offline)";
-                            if (interactive)
-                                MessageBox.Show("Could not check Daru Launcher releases:\n" + err, "Daru Launcher \u2014 Updates", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            if (interactive) MessageBox.Show("Could not check Daru Launcher releases:\n" + err, "Daru \u2014 Updates", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         }
                         else
                         {
+                            if (_updateBanner != null) _updateBanner.Visible = false;
                             if (_lblAdvUpdateVal != null) _lblAdvUpdateVal.Text = "v" + AppVersion + " (latest)";
-                            if (interactive)
-                                MessageBox.Show("You're up to date on Daru Launcher v" + AppVersion + ".", "Daru Launcher \u2014 Updates", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                            if (interactive) MessageBox.Show("You're up to date on Daru Launcher v" + AppVersion + ".", "Daru \u2014 Updates", MessageBoxButtons.OK, MessageBoxIcon.Information);
                         }
                     }));
                 }
                 catch { _checkingUpdate = false; }
             }) { IsBackground = true };
             t.Start();
+        }
+
+        private void OnUpdateBannerClicked(string fallbackUrl = null)
+        {
+            if (_updatingApp) return;
+            if (_activeProc != null && !_activeProc.HasExited)
+            {
+                MessageBox.Show("Close the running game before updating Daru Launcher.", "Daru \u2014 Update", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (string.IsNullOrEmpty(_pendingUpdateZipUrl))
+            {
+                try { Process.Start(string.IsNullOrEmpty(fallbackUrl) ? DaruReleasesUrl : fallbackUrl); } catch { }
+                return;
+            }
+            DialogResult dr = MessageBox.Show(
+                "Download and install Daru " + _pendingUpdateTag + " now?\n\n" +
+                "Keeps: saves (data\\), shader cache (cache\\), daru-config.ini, controls.ini, game-dir.txt, and mods\\.\n" +
+                "Creates a .bak rollback copy automatically.",
+                "Daru \u2014 Auto Update", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+            if (dr == DialogResult.Yes) StartInPlaceUpdate();
+        }
+
+        private void StartInPlaceUpdate()
+        {
+            _updatingApp = true;
+            if (_lblUpdateBanner != null) _lblUpdateBanner.Text = "Downloading Daru " + _pendingUpdateTag + "...";
+            if (_btnUpdateBannerAction != null) _btnUpdateBannerAction.Enabled = false;
+            string zipUrl = _pendingUpdateZipUrl, zipName = _pendingUpdateZipName, sumsUrl = _pendingUpdateSumsUrl, tag = _pendingUpdateTag;
+            string root = _larpRoot;
+            Thread t = new Thread(() =>
+            {
+                string err = null, psScript = null;
+                try
+                {
+                    ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                    string tmpDir = Path.Combine(root, ".update-tmp");
+                    if (Directory.Exists(tmpDir)) Directory.Delete(tmpDir, true);
+                    Directory.CreateDirectory(tmpDir);
+                    string zipPath = Path.Combine(tmpDir, zipName);
+                    using (WebClient wc = new WebClient())
+                    {
+                        wc.Headers.Add("User-Agent", "DaruLauncher/" + AppVersion);
+                        wc.DownloadFile(zipUrl, zipPath);
+                        if (!string.IsNullOrEmpty(sumsUrl))
+                        {
+                            string sums = wc.DownloadString(sumsUrl);
+                            Match m = Regex.Match(sums, "([0-9a-fA-F]{64})\\s+\\*?" + Regex.Escape(zipName));
+                            if (m.Success)
+                            {
+                                string expected = m.Groups[1].Value.ToLowerInvariant();
+                                string actual;
+                                using (SHA256 sha = SHA256.Create())
+                                using (FileStream fs = File.OpenRead(zipPath))
+                                    actual = BitConverter.ToString(sha.ComputeHash(fs)).Replace("-", "").ToLowerInvariant();
+                                if (actual != expected) throw new InvalidOperationException("SHA-256 mismatch on downloaded update zip.");
+                            }
+                        }
+                    }
+                    string bakDir = Path.Combine(root, "update-backup-" + AppVersion);
+                    string extractDir = Path.Combine(tmpDir, "unpacked");
+                    ZipFile.ExtractToDirectory(zipPath, extractDir);
+                    psScript = Path.Combine(tmpDir, "apply-update.ps1");
+                    string myExe = Application.ExecutablePath;
+                    // Detached swapper checks BOTH DaruLauncher and larp inside install root exited before copying.
+                    string script = "$root = '" + root.Replace("'", "''") + "'\r\n" +
+                        "$src  = '" + extractDir.Replace("'", "''") + "'\r\n" +
+                        "$bak  = '" + bakDir.Replace("'", "''") + "'\r\n" +
+                        "$exe  = '" + myExe.Replace("'", "''") + "'\r\n" +
+                        "for ($i = 0; $i -lt 40; $i++) {\r\n" +
+                        "  $busy = @(Get-Process -Name DaruLauncher,larp -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($root, [StringComparison]::OrdinalIgnoreCase) })\r\n" +
+                        "  if ($busy.Count -eq 0) { break }\r\n" +
+                        "  Start-Sleep -Milliseconds 500\r\n" +
+                        "}\r\n" +
+                        "$still = @(Get-Process -Name DaruLauncher,larp -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($root, [StringComparison]::OrdinalIgnoreCase) })\r\n" +
+                        "if ($still.Count -gt 0) { exit 2 }\r\n" +
+                        "if (Test-Path $bak) { Remove-Item $bak -Recurse -Force }\r\n" +
+                        "New-Item -ItemType Directory -Force $bak | Out-Null\r\n" +
+                        "foreach ($item in @('DaruLauncher.exe','bin','presets','README.md','LICENSE','CREDITS.md','NOTICE')) {\r\n" +
+                        "  $cur = Join-Path $root $item; if (Test-Path $cur) { Copy-Item $cur (Join-Path $bak $item) -Recurse -Force }\r\n" +
+                        "  $nw  = Join-Path $src $item;  if (Test-Path $nw)  { Copy-Item $nw $root -Recurse -Force }\r\n" +
+                        "}\r\n" +
+                        "Start-Process -FilePath $exe\r\n";
+                    File.WriteAllText(psScript, script, new UTF8Encoding(false));
+                    _cfg.LastUpdateBackupDir = bakDir;
+                    SaveConfigSilent();
+                }
+                catch (Exception ex) { err = ex.Message; }
+
+                if (!IsHandleCreated || IsDisposed) return;
+                BeginInvoke(new Action(() =>
+                {
+                    if (err != null)
+                    {
+                        _updatingApp = false;
+                        if (_btnUpdateBannerAction != null) _btnUpdateBannerAction.Enabled = true;
+                        if (_lblUpdateBanner != null) _lblUpdateBanner.Text = "Update failed \u2014 click to retry.";
+                        MessageBox.Show("Auto-update failed:\n" + err, "Daru \u2014 Update Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        return;
+                    }
+                    Process.Start(new ProcessStartInfo { FileName = "powershell.exe", Arguments = "-NoProfile -ExecutionPolicy Bypass -File \"" + psScript + "\"", CreateNoWindow = true, UseShellExecute = false });
+                    Application.Exit();
+                }));
+            }) { IsBackground = true };
+            t.Start();
+        }
+
+        private void RollbackLastUpdate()
+        {
+            string bak = _cfg.LastUpdateBackupDir;
+            if (string.IsNullOrEmpty(bak) || !Directory.Exists(bak)) { MessageBox.Show("No update backup folder found.", "Daru \u2014 Rollback", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+            if (MessageBox.Show("Restore the previous Daru Launcher & bin\\ from:\n" + bak + "\n\nSaves, cache and settings stay untouched.", "Daru \u2014 Rollback", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            string ps = Path.Combine(_larpRoot, ".rollback-tmp.ps1");
+            string script = "$root = '" + _larpRoot.Replace("'", "''") + "'\r\n$bak = '" + bak.Replace("'", "''") + "'\r\n$exe = '" + Application.ExecutablePath.Replace("'", "''") + "'\r\n" +
+                "Start-Sleep -Seconds 2\r\n" +
+                "foreach ($item in @('DaruLauncher.exe','bin','presets','README.md','LICENSE','CREDITS.md','NOTICE')) {\r\n" +
+                "  $b = Join-Path $bak $item; if (Test-Path $b) { Copy-Item $b $root -Recurse -Force }\r\n}\r\n" +
+                "Start-Process -FilePath $exe\r\n";
+            File.WriteAllText(ps, script, new UTF8Encoding(false));
+            Process.Start(new ProcessStartInfo { FileName = "powershell.exe", Arguments = "-NoProfile -ExecutionPolicy Bypass -File \"" + ps + "\"", CreateNoWindow = true, UseShellExecute = false });
+            Application.Exit();
         }
 
         private void StartRuntimeDownload(bool dlssCore, bool dlssFg, bool fsr, bool xess = false, bool mfgUnlocker = false)

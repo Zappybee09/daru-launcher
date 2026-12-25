@@ -60,6 +60,8 @@ pub enum Target {
     /// The title's first-person view (`larp_hle::firstperson`): 0 off,
     /// 1 on.
     FirstPerson,
+    /// Brings back missing rain on wet weather types (`larp_hle::rainfix`): 0 off, 1 on.
+    RainFix,
     /// Display language for the layer's menu, overlay and advisor
     /// (`larp_core::i18n`): index into `LANGUAGE_TAGS`, or `None` for auto.
     Language,
@@ -112,6 +114,7 @@ impl Target {
             Target::NvapiCvv => Some("off"),
             Target::Language => Some("auto"),
             Target::FirstPerson => Some("off"),
+            Target::RainFix => Some("on"),
             Target::CrowdDensity | Target::TrafficDensity => Some("100%"),
             Target::ScreenEffect(_) | Target::DepthOfField => Some("on"),
             Target::ColorFilter | Target::FilterSharpen | Target::RayReconstruction => Some("off"),
@@ -138,6 +141,7 @@ impl Target {
             | Target::TextureDetail
             | Target::NvapiCvv
             | Target::FirstPerson
+            | Target::RainFix
             | Target::Language
             | Target::CrowdDensity
             | Target::TrafficDensity
@@ -631,6 +635,16 @@ pub const SETTINGS: &[Setting] = &[
         choices: SWITCH,
         when: When::Now,
         env: Some("LARP_FIRST_PERSON"),
+    },
+    Setting {
+        key: "rain_fix",
+        page: Page::Picture,
+        label: "Rain fix",
+        about: "Brings back the rain that is missing in some wet weather (from VODKA 0.9.2 / Potato 5.0.4, GPL-3.0). Game build 1.0.2.1 only.",
+        target: Target::RainFix,
+        choices: SWITCH,
+        when: When::Now,
+        env: Some("LARP_RAIN_FIX"),
     },
     Setting {
         key: "scaling_mode",

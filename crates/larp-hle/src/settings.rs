@@ -279,6 +279,17 @@ fn parse_scale_env(text: &str, min: f64, max: f64) -> Option<f64> {
     (v.is_finite() && (min..=max).contains(&v)).then_some(v)
 }
 
+fn parse_custom_resolution(raw: &str) -> Option<(u32, u32)> {
+    let t = raw.trim();
+    let (ws, hs) = t.split_once('x').or_else(|| t.split_once('X'))?;
+    let w = ws.trim().parse::<u32>().ok()?;
+    let h = hs.trim().parse::<u32>().ok()?;
+    if !(640..=7680).contains(&w) || !(360..=4320).contains(&h) || w % 2 != 0 || h % 2 != 0 {
+        return None;
+    }
+    Some((w, h))
+}
+
 /// The environment's value for `s`, if a variable fixes it.
 fn env(s: &Setting) -> Option<(String, f64)> {
     let var = s.env?;
@@ -340,14 +351,19 @@ fn env(s: &Setting) -> Option<(String, f64)> {
             "6" => Some(5.0),
             t => s.choices.iter().find(|c| c.text.eq_ignore_ascii_case(t)).map(|c| c.value),
         },
-        // One of the title's sizes, by its text (`2560x1440`) or shorthand (`1440p`).
+        // One of the title's sizes, by its text (`2560x1440`), shorthand (`1440p`),
+        // or any even custom `WxH` inside 640x360..=7680x4320.
         Target::OutputSize { .. } => {
             let key = output_size_alias(&text);
-            s.choices.iter().find(|c| c.text.eq_ignore_ascii_case(key)).map(|c| c.value)
+            s.choices
+                .iter()
+                .find(|c| c.text.eq_ignore_ascii_case(key))
+                .map(|c| c.value)
+                .or_else(|| parse_custom_resolution(key).map(|(w, h)| larp_game::settings::size(w, h)))
         }
         // The levels down, 0 to 2 (0 or 1 for a switch), or one of the
         // option's own values.
-        Target::TextureDetail | Target::FirstPerson => match text.trim() {
+        Target::TextureDetail | Target::FirstPerson | Target::RainFix => match text.trim() {
             "0" => Some(0.0),
             "1" => Some(1.0),
             "2" if s.target == Target::TextureDetail => Some(2.0),
@@ -428,6 +444,7 @@ fn ours(target: Target, value: Option<f64>) {
         Target::TextureDetail => larp_gpu::cardmem::ask_texture_drop(value.unwrap_or(0.0) as u32),
         Target::NvapiCvv => larp_gpu::nvapi::ask(value.is_some_and(|v| v >= 0.5)),
         Target::FirstPerson => crate::firstperson::set(value == Some(1.0)),
+        Target::RainFix => crate::rainfix::set(value != Some(0.0)),
         Target::Language => {
             const LANG_TAGS: [&str; 11] =
                 ["en", "de", "fr", "pl", "tr", "zh-CN", "zh-TW", "es", "pt-BR", "ru", "it"];
@@ -501,6 +518,7 @@ fn ours_status(target: Target) -> String {
         Target::RayReconstruction => larp_gpu::rr::status(),
         Target::Language
         | Target::FirstPerson
+        | Target::RainFix
         | Target::ScreenEffect(_)
         | Target::DepthOfField
         | Target::ColorFilter
@@ -1083,6 +1101,7 @@ unsafe fn get(block: *const u8, target: Target) -> Option<f64> {
             | Target::TextureDetail
             | Target::NvapiCvv
             | Target::FirstPerson
+        | Target::RainFix
             | Target::Language
             | Target::CrowdDensity
             | Target::TrafficDensity
@@ -1140,6 +1159,7 @@ unsafe fn put(block: *mut u8, target: Target, v: f64) {
             | Target::TextureDetail
             | Target::NvapiCvv
             | Target::FirstPerson
+        | Target::RainFix
             | Target::Language
             | Target::CrowdDensity
             | Target::TrafficDensity
@@ -1476,6 +1496,10 @@ mod tests {
         assert_eq!(parsed_dims("2160p"), Some((3840, 2160)));
         assert_eq!(parse(res, "default"), Some(None));
         assert_eq!(parse(res, "800x600"), None);
+        assert_eq!(super::parse_custom_resolution("1366x768"), Some((1366, 768)));
+        assert_eq!(super::parse_custom_resolution("1600X900"), Some((1600, 900)));
+        assert_eq!(super::parse_custom_resolution("1365x768"), None);
+        assert_eq!(super::parse_custom_resolution("320x240"), None);
     }
 
     #[test]
