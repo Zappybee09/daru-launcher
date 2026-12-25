@@ -269,6 +269,13 @@ fn parse(s: &Setting, value: &str) -> Option<Pick> {
         .map(Some)
 }
 
+fn parse_custom_output_size(text: &str) -> Option<f64> {
+    let (w, h) = text.trim().split_once(['x', 'X', '×'])?;
+    let w = w.trim().parse::<u32>().ok()?;
+    let h = h.trim().parse::<u32>().ok()?;
+    ((1..=65535).contains(&w) && (1..=65535).contains(&h)).then(|| size(w, h))
+}
+
 fn parse_scale_env(text: &str, min: f64, max: f64) -> Option<f64> {
     let t = text.trim();
     let v = if let Some(pct) = t.strip_suffix('%') {
@@ -344,6 +351,7 @@ fn env(s: &Setting) -> Option<(String, f64)> {
         Target::OutputSize { .. } => {
             let key = output_size_alias(&text);
             s.choices.iter().find(|c| c.text.eq_ignore_ascii_case(key)).map(|c| c.value)
+                .or_else(|| parse_custom_output_size(key))
         }
         // The levels down, 0 to 2 (0 or 1 for a switch), or one of the
         // option's own values.
@@ -1476,6 +1484,11 @@ mod tests {
         assert_eq!(parsed_dims("2160p"), Some((3840, 2160)));
         assert_eq!(parse(res, "default"), Some(None));
         assert_eq!(parse(res, "800x600"), None);
+        assert_eq!(parse_custom_output_size("800x600").map(size_of), Some((800, 600)));
+        assert_eq!(parse_custom_output_size("3440 × 1440").map(size_of), Some((3440, 1440)));
+        assert_eq!(parse_custom_output_size("65536x1"), None);
+        assert_eq!(parse_custom_output_size("0x720"), None);
+        assert_eq!(parse_custom_output_size("1920x"), None);
     }
 
     #[test]

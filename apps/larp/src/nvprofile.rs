@@ -13,8 +13,8 @@ use anyhow::{Context, Result, bail};
 pub const SHADER_HEAP_SETTING: u32 = 0x001A_BC0F;
 /// Our profile's name.
 pub const PROFILE: &str = "Larp (shader heap)";
-/// The sizes offered, MiB.
-pub const SIZES_MB: [u32; 2] = [1024, 2048];
+/// Largest whole MiB value representable in the driver DWORD setting.
+pub const MAX_HEAP_MIB: u32 = u32::MAX >> 20;
 
 const UNICODE_LEN: usize = 2048;
 type Unicode = [u16; UNICODE_LEN];
@@ -364,8 +364,8 @@ pub fn query_heap_mb(exe: &str) -> Option<Option<u32>> {
 }
 
 pub fn install(mb: u32, exes: &[String]) -> Result<()> {
-    if !SIZES_MB.contains(&mb) {
-        bail!("--mb {mb}: use 1024 or 2048");
+    if !(1..=MAX_HEAP_MIB).contains(&mb) {
+        bail!("--mb {mb}: expected 1..={MAX_HEAP_MIB}");
     }
     let bytes = bytes_of(mb);
     let drs = Drs::open()?;
@@ -390,6 +390,18 @@ pub fn install(mb: u32, exes: &[String]) -> Result<()> {
         }
     }
     drs.save()?;
+    drop(drs);
+    // Check the persisted driver value in a fresh session. Acceptance alone
+    // does not establish stability in a particular game or driver version.
+    let verify = Drs::open()?;
+    for exe in exes {
+        let Some((profile, _)) = verify.profile_of(exe)? else {
+            bail!("could not verify shader heap for {exe}");
+        };
+        if verify.heap(profile)? != Some(bytes) {
+            bail!("driver did not retain the requested shader heap for {exe}");
+        }
+    }
     println!(
         "shader heap set to {mb} MiB. Start the game again for it to apply; `larp nv-profile --remove` takes it away."
     );
