@@ -26,8 +26,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Daru Launcher")]
 [assembly: AssemblyProduct("Daru Launcher")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
+[assembly: AssemblyFileVersion("1.2.1.0")]
 
 namespace DaruLauncher
 {
@@ -84,6 +84,12 @@ namespace DaruLauncher
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, string lParam);
+
+        [DllImport("user32.dll")]
+        public static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+
+        [DllImport("user32.dll")]
+        public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
         public static void SetTitleBarTheme(IntPtr hwnd, bool dark)
         {
@@ -325,6 +331,40 @@ namespace DaruLauncher
             finally { if (factory != IntPtr.Zero) Marshal.Release(factory); }
             return best;
         }
+
+        public static bool QueryNvidiaDriverVersion(out int major, out string display)
+        {
+            major = 0;
+            display = "";
+            try
+            {
+                using (RegistryKey cls = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"))
+                {
+                    if (cls == null) return false;
+                    foreach (string sub in cls.GetSubKeyNames())
+                    {
+                        if (sub.Length != 4 || !sub.All(char.IsDigit)) continue;
+                        using (RegistryKey k = cls.OpenSubKey(sub))
+                        {
+                            if (k == null) continue;
+                            string desc = k.GetValue("DriverDesc") as string;
+                            string ver = k.GetValue("DriverVersion") as string;
+                            if (string.IsNullOrEmpty(desc) || string.IsNullOrEmpty(ver) || desc.IndexOf("NVIDIA", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                            string digits = new string(ver.Where(char.IsDigit).ToArray());
+                            if (digits.Length < 5) continue;
+                            string last5 = digits.Substring(digits.Length - 5);
+                            if (int.TryParse(last5.Substring(0, 3), out major))
+                            {
+                                display = last5.Substring(0, 3) + "." + last5.Substring(3, 2);
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+            return false;
+        }
     }
 
     // ========================================================================
@@ -437,8 +477,8 @@ namespace DaruLauncher
             new SettingDef("object_detail_distance", "Object Detail Distance", "Draw distance for world detail.", "Graphics", DIST),
             new SettingDef("grass_lod", "Grass Distance", "Draw distance for grass foliage.", "Graphics", DIST),
             new SettingDef("motion_blur", "Motion Blur", "Camera and movement motion blur.", "Graphics", SWITCH),
-            new SettingDef("crowd_density", "Crowd Density", "Ambient pedestrian spawn density (0%-150%; saves VRAM/CPU on 4-6 GB GPUs).", "Graphics", new[] { "default", "0%", "25%", "50%", "75%", "100%", "125%", "150%" }),
-            new SettingDef("traffic_density", "Traffic Density", "Road and parked vehicle spawn density (0%-150%; saves VRAM/CPU on 4-6 GB GPUs).", "Graphics", new[] { "default", "0%", "25%", "50%", "75%", "100%", "125%", "150%" }),
+            new SettingDef("crowd_density", "Crowd Density", "Ambient pedestrian spawn density (0%-150%; saves VRAM/CPU on 4-6 GB GPUs).", "Graphics", new[] { "default", "0%", "25%", "40%", "50%", "75%", "100%", "125%", "150%" }),
+            new SettingDef("traffic_density", "Traffic Density", "Road and parked vehicle spawn density (0%-150%; saves VRAM/CPU on 4-6 GB GPUs).", "Graphics", new[] { "default", "0%", "25%", "40%", "50%", "75%", "100%", "125%", "150%" }),
             new SettingDef("depth_of_field", "Depth of Field", "Cinematic camera depth of field.", "Graphics", SWITCH),
             new SettingDef("vignette", "Vignette", "Subtle darkened screen corners.", "Graphics", SWITCH),
             new SettingDef("film_grain", "Film Grain", "Subtle cinematic film grain.", "Graphics", SWITCH),
@@ -588,13 +628,13 @@ namespace DaruLauncher
         public string GtxVram = "4 GB";
         public string PresetId = "720p-2x";
         public bool RainFix = true;
-        public bool LowLatencyFg = false;
+        public bool LowLatencyFg = true;
         public bool Sm86Enabled = false;
         public bool IncludePrereleases = false;
         public bool AutoSaveBackup = true;
         public string DisabledMods = "";
         public string LastUpdateBackupDir = "";
-        public string ConfigVersion = "1.2.0";
+        public string ConfigVersion = "1.2.1";
 
         public static string NormalizeVramMode(string v)
         {
@@ -633,9 +673,9 @@ namespace DaruLauncher
             c.Resolution = gpu.IsLowVram ? "1280x720" : c.Resolution;
             c.PresetId = "720p-2x";
             c.RainFix = true;
-            c.LowLatencyFg = false;
+            c.LowLatencyFg = true;
             c.AutoSaveBackup = true;
-            c.ConfigVersion = "1.2.0";
+            c.ConfigVersion = "1.2.1";
             c.RayTracing = !gpu.IsGtx16 && !gpu.IsLegacyNoMesh;
             c.VramMode = gpu.Is6GbVram ? "6 GB" : (gpu.Is4GbVram ? "4 GB" : "Auto");
             c.Optimize4GbVram = gpu.Is4GbVram;
@@ -1226,6 +1266,16 @@ namespace DaruLauncher
                     g.DrawEllipse(p, cx - s * 0.45f - r, cy - r, r * 2f, r * 2f);
                     g.DrawEllipse(p, cx + s * 0.45f - r, cy - r, r * 2f, r * 2f);
                 }
+                else if (Glyph == "radio")
+                {
+                    // Compact music note icon.
+                    float r = 2.1f * Dpi;
+                    g.FillEllipse(b, cx - s * 0.72f, cy + s * 0.12f, r * 1.9f, r * 1.45f);
+                    g.FillEllipse(b, cx + s * 0.18f, cy - s * 0.06f, r * 1.9f, r * 1.45f);
+                    g.DrawLine(p, cx - s * 0.72f + r * 1.75f, cy + s * 0.25f, cx - s * 0.72f + r * 1.75f, cy - s * 0.72f);
+                    g.DrawLine(p, cx + s * 0.18f + r * 1.75f, cy + s * 0.08f, cx + s * 0.18f + r * 1.75f, cy - s * 0.90f);
+                    g.DrawLine(p, cx - s * 0.72f + r * 1.75f, cy - s * 0.72f, cx + s * 0.18f + r * 1.75f, cy - s * 0.90f);
+                }
                 else
                 {
                     g.DrawRectangle(p, cx - s, cy - s * 0.78f, s * 2f, s * 1.56f);
@@ -1567,7 +1617,7 @@ namespace DaruLauncher
     // ========================================================================
     class LauncherForm : Form
     {
-        private const string AppVersion = "1.2.0";
+        private const string AppVersion = "1.2.1";
         private readonly string _larpRoot, _configPath;
         private readonly NativeApi.GpuInfo _gpu;
         private readonly Size _nativeRes;
@@ -1597,6 +1647,7 @@ namespace DaruLauncher
         private string _missingAction = "";
         private int? _nvShaderHeapMb = null;
         private bool _pagefilePrompted = false;
+        private bool _driverWarned = false;
         private bool _diskSuboptPrompted = false;
         private System.Windows.Forms.Timer _diskWatchTimer;
         private long _lastCheckedFreeDiskGb = -1;
@@ -1610,13 +1661,13 @@ namespace DaruLauncher
         private Panel _topBar, _bottomBar, _contentHost, _brandLogoPanel, _updateBanner;
         private Label _lblBrandMain, _lblVersionCaption, _lblUpdateBanner;
         private AccentButton _btnUpdateBannerAction, _btnRollbackUpdate;
-        private NavButton _navPlay, _navMods, _navSetup, _navSettings, _navLogs, _navGtx;
+        private NavButton _navPlay, _navMods, _navSetup, _navSettings, _navLogs, _navGtx, _navRadio;
         private AccentButton _btnThemeToggle, _btnCheckUpdate;
         private string _pendingUpdateTag = "", _pendingUpdateZipUrl = "", _pendingUpdateSumsUrl = "", _pendingUpdateZipName = "";
         private bool _updatingApp = false;
 
         // Pages
-        private Panel _pagePlay, _pageMods, _pageSetup, _pageSettings, _pageLogs, _pageGtx;
+        private Panel _pagePlay, _pageMods, _pageSetup, _pageSettings, _pageLogs, _pageGtx, _pageRadio;
         private FlowLayoutPanel _modsListPanel;
         private Label _lblModsSummary, _lblRamChip;
         private SegmentedControl _segPresetTier;
@@ -1653,6 +1704,24 @@ namespace DaruLauncher
         private AccentButton _btnSm86Main;
         private Label _lblSm86RowDesc;
         private bool _installingSm86 = false;
+        private System.Windows.Media.MediaPlayer _radioPlayer;
+        private List<string> _radioTracks = new List<string>();
+        private List<string> _radioPlaylists = new List<string>();
+        private Dictionary<string, string> _radioPlaylistHotkeys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        private Dictionary<int, string> _radioHotkeyIdToPlaylist = new Dictionary<int, string>();
+        private string _radioActivePlaylist = "";
+        private int _radioIndex = -1;
+        private bool _radioPlaying = false;
+        private bool _radioShuffle = false;
+        private double _radioVolume = 0.7;
+        private Random _radioRng = new Random();
+        private AccentButton _btnRadioPlay, _btnRadioPrev, _btnRadioNext, _btnRadioShuffle;
+        private Label _lblRadioDesc;
+        private ListBox _lstRadioPlaylists, _lstRadioTracks;
+        private ModernDropdown _ddRadioHotkey;
+        private bool _radioUiLoading = false;
+        private static readonly string[] RadioExts = { ".mp3", ".wav", ".m4a", ".wma", ".aac", ".flac" };
+        private static readonly string[] RadioHotkeyChoices = { "None", "Ctrl+Alt+1", "Ctrl+Alt+2", "Ctrl+Alt+3", "Ctrl+Alt+4", "Ctrl+Alt+5", "Ctrl+Alt+6", "Ctrl+Alt+7", "Ctrl+Alt+8", "Ctrl+Alt+9", "Ctrl+Alt+F7", "Ctrl+Alt+F8", "Ctrl+Alt+F9", "Ctrl+Alt+F10" };
         private ProgressBar _progPreload;
 
         // Quick Settings on Play (synced live with Settings)
@@ -1773,13 +1842,400 @@ namespace DaruLauncher
 
             Shown += (s, e) => { _btnPlay.Focus(); StartNvHeapCheckAsync(); CheckForUpdatesAsync(false); if (!_cfg.HideWelcomeGuide) ShowWelcomeGuide(); };
             Activated += (s, e) => { if (GetFreeDiskGb(_larpRoot) != _lastCheckedFreeDiskGb) RefreshReadiness(); };
-            FormClosing += (s, e) => { StopHidingPreloadWindow(); StopDiskWatchTimer(); if (_activeKind == "preload" && _activeProc != null) { try { if (!_activeProc.HasExited) StopActiveProcess(); } catch { } } RestoreDisplayIfSwitched(); CloseLogWriter(); };
+            FormClosing += (s, e) => { RadioDispose(); StopHidingPreloadWindow(); StopDiskWatchTimer(); if (_activeKind == "preload" && _activeProc != null) { try { if (!_activeProc.HasExited) StopActiveProcess(); } catch { } } RestoreDisplayIfSwitched(); CloseLogWriter(); };
         }
 
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
             NativeApi.SetTitleBarTheme(Handle, _pal.IsDark);
+            RegisterRadioHotkeys();
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x0312) // WM_HOTKEY
+            {
+                int id = m.WParam.ToInt32();
+                if (id == 9001) RadioTogglePlay();
+                else if (id == 9002) RadioStep(1);
+                else if (id == 9003) RadioStep(-1);
+                else if (id == 9004) RadioAdjustVolume(0.1);
+                else if (id == 9005) RadioAdjustVolume(-0.1);
+                else if (_radioHotkeyIdToPlaylist.ContainsKey(id))
+                {
+                    RadioSelectPlaylist(_radioHotkeyIdToPlaylist[id], true);
+                }
+                return;
+            }
+            base.WndProc(ref m);
+        }
+
+        private string RadioDir() { return Path.Combine(_larpRoot, "radio"); }
+        private string RadioIniPath() { return Path.Combine(_larpRoot, "radio-playlists.ini"); }
+
+        private string RadioPlaylistDir(string name)
+        {
+            return string.IsNullOrEmpty(name) ? RadioDir() : Path.Combine(RadioDir(), name);
+        }
+
+        private static uint ParseRadioHotkeyVk(string label)
+        {
+            if (string.IsNullOrEmpty(label) || label == "None") return 0;
+            if (label.StartsWith("Ctrl+Alt+") && label.Length == 10 && char.IsDigit(label[9])) return (uint)label[9];
+            if (label == "Ctrl+Alt+F7") return 0x76;
+            if (label == "Ctrl+Alt+F8") return 0x77;
+            if (label == "Ctrl+Alt+F9") return 0x78;
+            if (label == "Ctrl+Alt+F10") return 0x79;
+            return 0;
+        }
+
+        private void LoadRadioHotkeysIni()
+        {
+            _radioPlaylistHotkeys.Clear();
+            string p = RadioIniPath();
+            if (!File.Exists(p)) return;
+            try
+            {
+                foreach (string raw in File.ReadAllLines(p, Encoding.UTF8))
+                {
+                    string line = raw.Trim();
+                    if (line.Length == 0 || line.StartsWith(";") || line.StartsWith("[")) continue;
+                    int eq = line.IndexOf('=');
+                    if (eq <= 0) continue;
+                    string k = line.Substring(0, eq).Trim();
+                    string v = line.Substring(eq + 1).Trim();
+                    if (k == "__default__") k = "";
+                    if (!string.IsNullOrEmpty(v) && v != "None") _radioPlaylistHotkeys[k] = v;
+                }
+            }
+            catch { }
+        }
+
+        private void SaveRadioHotkeysIni()
+        {
+            try
+            {
+                var sb = new StringBuilder();
+                sb.AppendLine("; Daru Radio playlist hotkeys");
+                sb.AppendLine("[hotkeys]");
+                foreach (var kv in _radioPlaylistHotkeys)
+                    if (!string.IsNullOrEmpty(kv.Value) && kv.Value != "None")
+                        sb.AppendLine((string.IsNullOrEmpty(kv.Key) ? "__default__" : kv.Key) + " = " + kv.Value);
+                File.WriteAllText(RadioIniPath(), sb.ToString(), new UTF8Encoding(false));
+            }
+            catch { }
+        }
+
+        private void UnregisterAllRadioHotkeys()
+        {
+            if (IsHandleCreated)
+            {
+                for (int id = 9001; id <= 9005; id++) try { NativeApi.UnregisterHotKey(Handle, id); } catch { }
+                foreach (int id in _radioHotkeyIdToPlaylist.Keys) try { NativeApi.UnregisterHotKey(Handle, id); } catch { }
+            }
+            _radioHotkeyIdToPlaylist.Clear();
+        }
+
+        private void RegisterRadioHotkeys()
+        {
+            if (!IsHandleCreated) return;
+            UnregisterAllRadioHotkeys();
+            const uint MOD_ALT_CTRL = 0x0001 | 0x0002;
+            NativeApi.RegisterHotKey(Handle, 9001, MOD_ALT_CTRL, 0x20); // Space
+            NativeApi.RegisterHotKey(Handle, 9002, MOD_ALT_CTRL, 0x27); // Right
+            NativeApi.RegisterHotKey(Handle, 9003, MOD_ALT_CTRL, 0x25); // Left
+            NativeApi.RegisterHotKey(Handle, 9004, MOD_ALT_CTRL, 0x26); // Up
+            NativeApi.RegisterHotKey(Handle, 9005, MOD_ALT_CTRL, 0x28); // Down
+            LoadRadioHotkeysIni();
+            int nextId = 9100;
+            foreach (var kv in _radioPlaylistHotkeys)
+            {
+                uint vk = ParseRadioHotkeyVk(kv.Value);
+                if (vk == 0 || nextId > 9199) continue;
+                if (NativeApi.RegisterHotKey(Handle, nextId, MOD_ALT_CTRL, vk))
+                    _radioHotkeyIdToPlaylist[nextId++] = kv.Key;
+            }
+        }
+
+        private void RefreshRadioLists()
+        {
+            string root = RadioDir();
+            try { Directory.CreateDirectory(root); } catch { }
+            LoadRadioHotkeysIni();
+            _radioPlaylists = new List<string> { "" }; // "" = root radio\
+            if (Directory.Exists(root))
+                _radioPlaylists.AddRange(Directory.GetDirectories(root).Select(Path.GetFileName).OrderBy(n => n, StringComparer.OrdinalIgnoreCase));
+            if (!_radioPlaylists.Contains(_radioActivePlaylist, StringComparer.OrdinalIgnoreCase)) _radioActivePlaylist = "";
+            RadioScan();
+
+            if (_lstRadioPlaylists != null)
+            {
+                _radioUiLoading = true;
+                try
+                {
+                    _lstRadioPlaylists.Items.Clear();
+                    int selIdx = 0;
+                    for (int i = 0; i < _radioPlaylists.Count; i++)
+                    {
+                        string pl = _radioPlaylists[i];
+                        string disp = string.IsNullOrEmpty(pl) ? "Default (radio\\)" : pl;
+                        string hk;
+                        if (_radioPlaylistHotkeys.TryGetValue(pl, out hk) && !string.IsNullOrEmpty(hk)) disp += "  [" + hk + "]";
+                        _lstRadioPlaylists.Items.Add(disp);
+                        if (string.Equals(pl, _radioActivePlaylist, StringComparison.OrdinalIgnoreCase)) selIdx = i;
+                    }
+                    if (_lstRadioPlaylists.Items.Count > 0) _lstRadioPlaylists.SelectedIndex = selIdx;
+                }
+                finally { _radioUiLoading = false; }
+            }
+            if (_lstRadioTracks != null)
+            {
+                _radioUiLoading = true;
+                try
+                {
+                    _lstRadioTracks.Items.Clear();
+                    foreach (string f in _radioTracks) _lstRadioTracks.Items.Add(Path.GetFileName(f));
+                    if (_radioIndex >= 0 && _radioIndex < _lstRadioTracks.Items.Count) _lstRadioTracks.SelectedIndex = _radioIndex;
+                }
+                finally { _radioUiLoading = false; }
+            }
+            if (_ddRadioHotkey != null)
+            {
+                _radioUiLoading = true;
+                try
+                {
+                    string hk;
+                    _ddRadioHotkey.SelectedValue = (_radioPlaylistHotkeys.TryGetValue(_radioActivePlaylist, out hk) && !string.IsNullOrEmpty(hk)) ? hk : "None";
+                }
+                finally { _radioUiLoading = false; }
+            }
+            UpdateRadioUi(null);
+        }
+
+        private void RadioSelectPlaylist(string plName, bool autoPlay)
+        {
+            _radioActivePlaylist = plName ?? "";
+            _radioIndex = 0;
+            RadioScan();
+            if (autoPlay && _radioTracks.Count > 0)
+            {
+                EnsureRadioPlayer();
+                try { _radioPlayer.Open(new Uri(_radioTracks[0])); _radioPlayer.Play(); _radioPlaying = true; }
+                catch (Exception ex) { _radioPlaying = false; UpdateRadioUi("Error: " + ex.Message); return; }
+            }
+            RefreshRadioLists();
+        }
+
+        private void RadioScan()
+        {
+            string dir = RadioPlaylistDir(_radioActivePlaylist);
+            try { Directory.CreateDirectory(dir); } catch { }
+            _radioTracks = Directory.Exists(dir)
+                ? Directory.GetFiles(dir).Where(f => RadioExts.Contains(Path.GetExtension(f).ToLowerInvariant())).OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList()
+                : new List<string>();
+            if (_radioIndex >= _radioTracks.Count) _radioIndex = _radioTracks.Count - 1;
+        }
+
+        private void EnsureRadioPlayer()
+        {
+            if (_radioPlayer != null) return;
+            _radioPlayer = new System.Windows.Media.MediaPlayer();
+            _radioPlayer.Volume = _radioVolume;
+            _radioPlayer.MediaEnded += (s, e) => BeginInvoke(new Action(() => RadioStep(1)));
+            _radioPlayer.MediaFailed += (s, e) => BeginInvoke(new Action(() => { if (_radioTracks.Count > 1) RadioStep(1); else { _radioPlaying = false; UpdateRadioUi("Playback failed"); } }));
+        }
+
+        private void RadioTogglePlay()
+        {
+            if (_radioPlaying)
+            {
+                try { if (_radioPlayer != null) _radioPlayer.Pause(); } catch { }
+                _radioPlaying = false;
+                UpdateRadioUi(null);
+                return;
+            }
+            RadioScan();
+            if (_radioTracks.Count == 0) { UpdateRadioUi("No songs in this playlist — click Import Songs or drop files in radio\\"); return; }
+            if (_radioIndex < 0) _radioIndex = 0;
+            EnsureRadioPlayer();
+            try
+            {
+                if (_radioPlayer.Source == null || !string.Equals(_radioPlayer.Source.LocalPath, _radioTracks[_radioIndex], StringComparison.OrdinalIgnoreCase))
+                    _radioPlayer.Open(new Uri(_radioTracks[_radioIndex]));
+                _radioPlayer.Play();
+                _radioPlaying = true;
+            }
+            catch (Exception ex) { _radioPlaying = false; UpdateRadioUi("Error: " + ex.Message); return; }
+            UpdateRadioUi(null);
+        }
+
+        private void RadioPlayIndex(int idx)
+        {
+            RadioScan();
+            if (idx < 0 || idx >= _radioTracks.Count) return;
+            _radioIndex = idx;
+            EnsureRadioPlayer();
+            try { _radioPlayer.Open(new Uri(_radioTracks[_radioIndex])); _radioPlayer.Play(); _radioPlaying = true; }
+            catch (Exception ex) { _radioPlaying = false; UpdateRadioUi("Error: " + ex.Message); return; }
+            UpdateRadioUi(null);
+        }
+
+        private void RadioStep(int delta)
+        {
+            RadioScan();
+            if (_radioTracks.Count == 0) { _radioPlaying = false; UpdateRadioUi("No songs in this playlist"); return; }
+            _radioIndex = (_radioShuffle && _radioTracks.Count > 1)
+                ? _radioRng.Next(_radioTracks.Count)
+                : ((_radioIndex < 0 ? 0 : _radioIndex) + delta + _radioTracks.Count) % _radioTracks.Count;
+            RadioPlayIndex(_radioIndex);
+            if (_lstRadioTracks != null && _radioIndex < _lstRadioTracks.Items.Count)
+            {
+                _radioUiLoading = true;
+                try { _lstRadioTracks.SelectedIndex = _radioIndex; } finally { _radioUiLoading = false; }
+            }
+        }
+
+        private void RadioAdjustVolume(double delta)
+        {
+            _radioVolume = Math.Max(0.0, Math.Min(1.0, Math.Round(_radioVolume + delta, 1)));
+            if (_radioPlayer != null) _radioPlayer.Volume = _radioVolume;
+            UpdateRadioUi(null);
+        }
+
+        private void UpdateRadioUi(string overrideText)
+        {
+            if (_btnRadioPlay != null) { _btnRadioPlay.Text = _radioPlaying ? "Pause" : "Play"; _btnRadioPlay.Primary = _radioPlaying; _btnRadioPlay.Invalidate(); }
+            if (_btnRadioShuffle != null) { _btnRadioShuffle.Text = _radioShuffle ? "Shuffle: ON" : "Shuffle: OFF"; _btnRadioShuffle.Primary = _radioShuffle; _btnRadioShuffle.Invalidate(); }
+            if (_lblRadioDesc == null) return;
+            if (!string.IsNullOrEmpty(overrideText)) { _lblRadioDesc.Text = overrideText; return; }
+            string pl = string.IsNullOrEmpty(_radioActivePlaylist) ? "Default" : _radioActivePlaylist;
+            string track = (_radioIndex >= 0 && _radioIndex < _radioTracks.Count) ? Path.GetFileNameWithoutExtension(_radioTracks[_radioIndex]) : "No track";
+            _lblRadioDesc.Text = (_radioPlaying ? "Playing [" : "Ready [") + pl + "]: " + track + string.Format("  \u00B7  {0}% vol  \u00B7  {1} song(s)", (int)(_radioVolume * 100), _radioTracks.Count);
+        }
+
+        private void RadioDispose()
+        {
+            UnregisterAllRadioHotkeys();
+            if (_radioPlayer != null) { try { _radioPlayer.Stop(); _radioPlayer.Close(); } catch { } _radioPlayer = null; }
+        }
+
+        private void BuildRadioPage()
+        {
+            _pageRadio = new Panel { Dock = DockStyle.Fill, Visible = false };
+
+            CardPanel hero = MakeCard(true, S(104));
+            hero.Dock = DockStyle.Top;
+            hero.Padding = new Padding(S(20), S(14), S(20), S(12));
+            Label lblTitle = new Label { Text = "Daru Radio (Custom Playlists)", UseMnemonic = false, Location = P(20, 12), AutoSize = true, Font = new Font("Segoe UI", 13.0f, FontStyle.Bold) };
+            _lblRadioDesc = new Label { Text = "Ready — import songs or drop files into radio\\", UseMnemonic = false, Location = P(20, 40), Size = Z(660, 20), AutoEllipsis = true, Font = new Font("Segoe UI", 9.0f) };
+            _titleLabels.Add(lblTitle);
+            _mutedLabels.Add(_lblRadioDesc);
+
+            _btnRadioPrev = new AccentButton("\u25C0 Prev", false) { Location = P(20, 64), Size = Z(74, 30) };
+            _btnRadioPlay = new AccentButton("Play", true) { Location = P(100, 64), Size = Z(84, 30) };
+            _btnRadioNext = new AccentButton("Next \u25B6", false) { Location = P(190, 64), Size = Z(74, 30) };
+            _btnRadioShuffle = new AccentButton("Shuffle: OFF", false) { Location = P(270, 64), Size = Z(102, 30) };
+            AccentButton btnVolDn = new AccentButton("Vol -", false) { Location = P(378, 64), Size = Z(60, 30) };
+            AccentButton btnVolUp = new AccentButton("Vol +", false) { Location = P(444, 64), Size = Z(60, 30) };
+            AccentButton btnOpenDir = new AccentButton("Open Folder", false) { Location = P(512, 64), Size = Z(106, 30) };
+            _btnRadioPrev.Click += (s, e) => RadioStep(-1);
+            _btnRadioPlay.Click += (s, e) => RadioTogglePlay();
+            _btnRadioNext.Click += (s, e) => RadioStep(1);
+            _btnRadioShuffle.Click += (s, e) => { _radioShuffle = !_radioShuffle; UpdateRadioUi(null); };
+            btnVolDn.Click += (s, e) => RadioAdjustVolume(-0.1);
+            btnVolUp.Click += (s, e) => RadioAdjustVolume(0.1);
+            btnOpenDir.Click += (s, e) => { string d = RadioPlaylistDir(_radioActivePlaylist); try { Directory.CreateDirectory(d); Process.Start("explorer.exe", d); } catch { } };
+            hero.Controls.AddRange(new Control[] { lblTitle, _lblRadioDesc, _btnRadioPrev, _btnRadioPlay, _btnRadioNext, _btnRadioShuffle, btnVolDn, btnVolUp, btnOpenDir });
+
+            CardPanel body = MakeCard(false, S(340));
+            body.Dock = DockStyle.Fill;
+            body.Padding = new Padding(S(20), S(14), S(20), S(14));
+
+            Label lblPl = new Label { Text = "Playlists (each subfolder in radio\\)", UseMnemonic = false, Location = P(20, 12), AutoSize = true, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold) };
+            Label lblTr = new Label { Text = "Songs in selected playlist (double-click to play)", UseMnemonic = false, Location = P(300, 12), AutoSize = true, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold) };
+            _titleLabels.Add(lblPl); _titleLabels.Add(lblTr);
+
+            _lstRadioPlaylists = new ListBox { Location = P(20, 36), Size = Z(260, 175), IntegralHeight = false, Font = new Font("Segoe UI", 9.2f), BackColor = _pal.Surface, ForeColor = _pal.Fg, BorderStyle = BorderStyle.FixedSingle };
+            _lstRadioTracks = new ListBox { Location = P(300, 36), Size = Z(380, 175), IntegralHeight = false, Font = new Font("Segoe UI", 9.2f), BackColor = _pal.Surface, ForeColor = _pal.Fg, BorderStyle = BorderStyle.FixedSingle };
+            _lstRadioPlaylists.SelectedIndexChanged += (s, e) =>
+            {
+                if (_radioUiLoading || _lstRadioPlaylists.SelectedIndex < 0 || _lstRadioPlaylists.SelectedIndex >= _radioPlaylists.Count) return;
+                RadioSelectPlaylist(_radioPlaylists[_lstRadioPlaylists.SelectedIndex], false);
+            };
+            _lstRadioTracks.DoubleClick += (s, e) => { if (_lstRadioTracks.SelectedIndex >= 0) RadioPlayIndex(_lstRadioTracks.SelectedIndex); };
+
+            AccentButton btnNewPl = new AccentButton("New Playlist", true) { Location = P(20, 220), Size = Z(126, 30) };
+            AccentButton btnDelPl = new AccentButton("Delete Playlist", false) { Location = P(154, 220), Size = Z(126, 30) };
+            AccentButton btnImport = new AccentButton("Import Songs", true) { Location = P(300, 220), Size = Z(126, 30) };
+            Label lblHk = new Label { Text = "Hotkey:", UseMnemonic = false, Location = P(438, 226), AutoSize = true, Font = new Font("Segoe UI", 9.0f) };
+            _mutedLabels.Add(lblHk);
+            _ddRadioHotkey = new ModernDropdown(RadioHotkeyChoices, _dpi, 146) { Location = P(492, 220) };
+            _ddRadioHotkey.SelectedChanged += (s, e) =>
+            {
+                if (_radioUiLoading) return;
+                string v = _ddRadioHotkey.SelectedValue ?? "None";
+                if (v == "None") _radioPlaylistHotkeys.Remove(_radioActivePlaylist);
+                else _radioPlaylistHotkeys[_radioActivePlaylist] = v;
+                SaveRadioHotkeysIni();
+                RegisterRadioHotkeys();
+                RefreshRadioLists();
+            };
+
+            btnNewPl.Click += (s, e) =>
+            {
+                using (Form dlg = new Form { Text = "New Radio Playlist", Size = Z(340, 145), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, BackColor = _pal.BgElevated, ForeColor = _pal.Fg })
+                {
+                    Label l = new Label { Text = "Playlist name:", Location = P(16, 16), AutoSize = true };
+                    TextBox tb = new TextBox { Location = P(16, 38), Size = Z(292, 26), BackColor = _pal.Surface, ForeColor = _pal.Fg };
+                    Button ok = new Button { Text = "Create", DialogResult = DialogResult.OK, Location = P(152, 74), Size = Z(75, 28) };
+                    Button cn = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, Location = P(233, 74), Size = Z(75, 28) };
+                    dlg.Controls.AddRange(new Control[] { l, tb, ok, cn });
+                    dlg.AcceptButton = ok; dlg.CancelButton = cn;
+                    if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                    string name = string.Concat((tb.Text ?? "").Trim().Where(ch => !Path.GetInvalidFileNameChars().Contains(ch)));
+                    if (string.IsNullOrEmpty(name)) return;
+                    try { Directory.CreateDirectory(RadioPlaylistDir(name)); _radioActivePlaylist = name; RefreshRadioLists(); } catch { }
+                }
+            };
+            btnDelPl.Click += (s, e) =>
+            {
+                if (string.IsNullOrEmpty(_radioActivePlaylist)) { MessageBox.Show("Default (radio\\) cannot be deleted — delete its files from Explorer instead.", "Daru Radio", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+                if (MessageBox.Show("Delete playlist '" + _radioActivePlaylist + "' and its copied songs?", "Daru Radio", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+                try { Directory.Delete(RadioPlaylistDir(_radioActivePlaylist), true); _radioPlaylistHotkeys.Remove(_radioActivePlaylist); SaveRadioHotkeysIni(); _radioActivePlaylist = ""; RegisterRadioHotkeys(); RefreshRadioLists(); } catch (Exception ex) { MessageBox.Show(ex.Message, "Daru Radio"); }
+            };
+            btnImport.Click += (s, e) =>
+            {
+                using (OpenFileDialog ofd = new OpenFileDialog { Title = "Import Songs to Playlist", Multiselect = true, Filter = "Audio Files|*.mp3;*.wav;*.m4a;*.wma;*.aac;*.flac|All Files|*.*" })
+                {
+                    if (ofd.ShowDialog(this) != DialogResult.OK) return;
+                    string dstDir = RadioPlaylistDir(_radioActivePlaylist);
+                    Directory.CreateDirectory(dstDir);
+                    int n = 0;
+                    foreach (string f in ofd.FileNames)
+                    {
+                        try { File.Copy(f, Path.Combine(dstDir, Path.GetFileName(f)), true); n++; } catch { }
+                    }
+                    RefreshRadioLists();
+                    UpdateRadioUi("Imported " + n + " song(s) into " + (string.IsNullOrEmpty(_radioActivePlaylist) ? "Default" : _radioActivePlaylist));
+                }
+            };
+
+            Label lblGuide = new Label
+            {
+                Text = "How to use while driving (no alt-tab):\n" +
+                       "\u2022 Ctrl+Alt+Space: Play / Pause    \u00B7    Ctrl+Alt+\u2190 / \u2192: Prev / Next    \u00B7    Ctrl+Alt+\u2191 / \u2193: Volume \u00B110%\n" +
+                       "\u2022 Assign Ctrl+Alt+1..9 or F7..F10 above to jump straight into a playlist.\n" +
+                       "\u2022 Set in-game Audio \u2192 Radio/Music Volume to 0 once so SFX stays 100% while your music plays.\n" +
+                       "\u2022 Supported: .mp3, .wav, .m4a, .wma, .aac (.flac requires Windows FLAC codec).",
+                UseMnemonic = false, Location = P(20, 262), Size = Z(660, 88), Font = new Font("Segoe UI", 8.6f)
+            };
+            _mutedLabels.Add(lblGuide);
+
+            body.Controls.AddRange(new Control[] { lblPl, lblTr, _lstRadioPlaylists, _lstRadioTracks, btnNewPl, btnDelPl, btnImport, lblHk, _ddRadioHotkey, lblGuide });
+            _pageRadio.Controls.Add(body);
+            _pageRadio.Controls.Add(MakeSpacer(S(10)));
+            _pageRadio.Controls.Add(hero);
         }
 
         private static string ResolveLarpRoot()
@@ -1854,6 +2310,7 @@ namespace DaruLauncher
             _navSettings = new NavButton("settings", "Settings", _dpi, 168) { Location = P(10, 304) };
             _navLogs = new NavButton("logs", "Logs", _dpi, 168) { Location = P(10, 346) };
             _navGtx = new NavButton("gtx", "GTX Cards", _dpi, 168) { Location = P(10, 388) };
+            _navRadio = new NavButton("radio", "Radio", _dpi, 168) { Location = P(10, 430) };
 
             _navPlay.Click += (s, e) => SwitchPage("Play");
             _navMods.Click += (s, e) => { RefreshModsList(); SwitchPage("Mods"); };
@@ -1861,6 +2318,7 @@ namespace DaruLauncher
             _navSettings.Click += (s, e) => SwitchPage("Settings");
             _navLogs.Click += (s, e) => SwitchPage("Logs");
             _navGtx.Click += (s, e) => { RefreshGtxPageUi(); SwitchPage("Gtx"); };
+            _navRadio.Click += (s, e) => { RefreshRadioLists(); SwitchPage("Radio"); };
 
             _btnCheckUpdate = new AccentButton("Check Update") { Location = P(14, 560), Size = Z(160, 30) };
             _btnCheckUpdate.Click += (s, e) => OnCheckUpdateClicked();
@@ -1873,10 +2331,10 @@ namespace DaruLauncher
                 ApplyTheme();
             };
 
-            _topBar.Controls.AddRange(new Control[] { _brandLogoPanel, _lblBrandMain, _lblVersionCaption, _navPlay, _navMods, _navSetup, _navSettings, _navLogs, _navGtx, _btnCheckUpdate, _btnThemeToggle });
+            _topBar.Controls.AddRange(new Control[] { _brandLogoPanel, _lblBrandMain, _lblVersionCaption, _navPlay, _navMods, _navSetup, _navSettings, _navLogs, _navGtx, _navRadio, _btnCheckUpdate, _btnThemeToggle });
             _topBar.Resize += (s, e) =>
             {
-                _btnThemeToggle.Top = Math.Max(S(440), _topBar.ClientSize.Height - _btnThemeToggle.Height - S(16));
+                _btnThemeToggle.Top = Math.Max(S(482), _topBar.ClientSize.Height - _btnThemeToggle.Height - S(16));
                 _btnCheckUpdate.Top = _btnThemeToggle.Top - _btnCheckUpdate.Height - S(8);
             };
 
@@ -1912,8 +2370,9 @@ namespace DaruLauncher
             BuildSettingsPage();
             BuildLogsPage();
             BuildGtxPage();
+            BuildRadioPage();
 
-            _contentHost.Controls.AddRange(new Control[] { _pagePlay, _pageMods, _pageSetup, _pageSettings, _pageLogs, _pageGtx });
+            _contentHost.Controls.AddRange(new Control[] { _pagePlay, _pageMods, _pageSetup, _pageSettings, _pageLogs, _pageGtx, _pageRadio });
             Controls.Add(_contentHost);
             Controls.Add(_updateBanner);
             Controls.Add(_bottomBar);
@@ -2016,7 +2475,7 @@ namespace DaruLauncher
             _qScale = new ModernDropdown(new[] { "0.333", "0.40", "0.50", "0.5333", "0.58", "0.667", "0.77", "1.00" }, _dpi, 116, true);
             _qFg = new SegmentedControl(new[] { "off", "2x", "3x", "4x", "5x", "6x" }, _dpi);
             _qTex = new SegmentedControl(new[] { "full", "1 level down", "2 levels down" }, _dpi);
-            string[] densitySteps = { "0%", "25%", "50%", "75%", "100%", "125%", "150%" };
+            string[] densitySteps = { "0%", "25%", "40%", "50%", "75%", "100%", "125%", "150%" };
             _qCrowd = new ModernDropdown(densitySteps, _dpi, 90);
             _qTraffic = new ModernDropdown(densitySteps, _dpi, 90);
             _qOpt4Gb = new ToggleSwitch(_dpi);
@@ -2089,7 +2548,7 @@ namespace DaruLauncher
             _btnSm86Main.Click += (s, e) => OnSm86ChipClicked();
 
             // DockStyle.Top stacks bottom-to-top, so add rows in reverse order.
-            rowsContainer.Controls.Add(MakeStudioRow("SM86 Frame Gen (Required for smoothest FPS)", "M-INT8 + CUDA XeSS-FG · 1-click download & install from GitHub (~139 MB, SHA-256 verified)", _btnSm86Main, out _lblSm86RowDesc));
+            rowsContainer.Controls.Add(MakeStudioRow("SM86 Frame Gen (Optional \u00B7 6 GB+ recommended)", "Optional CUDA XeSS-FG / M-INT8 \u00B7 6 GB+ recommended (4 GB defaults to built-in XeSS FG)", _btnSm86Main, out _lblSm86RowDesc));
             rowsContainer.Controls.Add(MakeStudioRow("GPU Mode, VRAM (4 / 6 GB) & GTX", GetGpuModeSummaryDesc(), gpuOptBox, out _lblGpuTileDesc));
             rowsContainer.Controls.Add(MakeStudioRow("Crowd (NPC) & Traffic Density", "Spawn scale (0%-150%; 75% or lower saves VRAM & CPU)", popBox, out dPop));
             rowsContainer.Controls.Add(MakeStudioRow("Texture Detail", "1 level down on 4 GB \u00B7 full on 6 GB", _qTex, out d5));
@@ -2988,16 +3447,19 @@ namespace DaruLauncher
             _pageSettings.Visible = name == "Settings";
             _pageLogs.Visible = name == "Logs";
             _pageGtx.Visible = name == "Gtx";
+            _pageRadio.Visible = name == "Radio";
             _navPlay.Active = name == "Play";
             _navMods.Active = name == "Mods";
             _navSetup.Active = name == "Setup";
             _navSettings.Active = name == "Settings";
             _navLogs.Active = name == "Logs";
             _navGtx.Active = name == "Gtx";
-            _navPlay.Invalidate(); _navMods.Invalidate(); _navSetup.Invalidate(); _navSettings.Invalidate(); _navLogs.Invalidate(); _navGtx.Invalidate();
+            _navRadio.Active = name == "Radio";
+            _navPlay.Invalidate(); _navMods.Invalidate(); _navSetup.Invalidate(); _navSettings.Invalidate(); _navLogs.Invalidate(); _navGtx.Invalidate(); _navRadio.Invalidate();
             if (name == "Settings") SwitchSettingsSub("up");
             if (name == "Gtx") RefreshGtxPageUi();
             if (name == "Mods") RefreshModsList();
+            if (name == "Radio") RefreshRadioLists();
         }
 
         private void SwitchSettingsSub(string sub)
@@ -3019,7 +3481,9 @@ namespace DaruLauncher
             _topBar.BackColor = _pal.BgElevated;
             _bottomBar.BackColor = _pal.BgElevated;
             _contentHost.BackColor = _pal.Bg;
-            _pagePlay.BackColor = _pal.Bg; _pageMods.BackColor = _pal.Bg; _pageSetup.BackColor = _pal.Bg; _pageSettings.BackColor = _pal.Bg; _pageLogs.BackColor = _pal.Bg; _pageGtx.BackColor = _pal.Bg;
+            _pagePlay.BackColor = _pal.Bg; _pageMods.BackColor = _pal.Bg; _pageSetup.BackColor = _pal.Bg; _pageSettings.BackColor = _pal.Bg; _pageLogs.BackColor = _pal.Bg; _pageGtx.BackColor = _pal.Bg; _pageRadio.BackColor = _pal.Bg;
+            if (_lstRadioPlaylists != null) { _lstRadioPlaylists.BackColor = _pal.Surface; _lstRadioPlaylists.ForeColor = _pal.Fg; }
+            if (_lstRadioTracks != null) { _lstRadioTracks.BackColor = _pal.Surface; _lstRadioTracks.ForeColor = _pal.Fg; }
             if (_bentoGrid != null) _bentoGrid.BackColor = _pal.Bg;
             _btnThemeToggle.Text = _pal.IsDark ? "Theme: Dark" : "Theme: Light";
             NativeApi.SetTitleBarTheme(Handle, _pal.IsDark);
@@ -3866,6 +4330,8 @@ namespace DaruLauncher
                 _cfg.Sharpening = "0.4";
                 _cfg.FrameGen = "2x";
                 _cfg.FrameGenerator = "fsr";
+                _cfg.LowLatencyFg = true;
+                _cfg.Sm86Enabled = false;
                 _cfg.Reflex = "off";
                 _cfg.NoTearing = false;
 
@@ -3890,18 +4356,21 @@ namespace DaruLauncher
                 Directory.CreateDirectory(Path.GetDirectoryName(iniPath));
                 if (vram == "8 GB+")
                 {
-                    GameSettingsIni.SetSingleKey(iniPath, "texture_detail", "full");
-                    GameSettingsIni.SetSingleKey(iniPath, "object_detail_distance", "0.75");
-                    GameSettingsIni.SetSingleKey(iniPath, "grass_lod", "0.75");
-                    GameSettingsIni.SetSingleKey(iniPath, "motion_blur", "off");
-                    GameSettingsIni.SetSingleKey(iniPath, "directional_shadow_quality", "medium");
-                    GameSettingsIni.SetSingleKey(iniPath, "local_shadow_quality", "medium");
-                    GameSettingsIni.SetSingleKey(iniPath, "global_illumination_quality", "medium");
-                    GameSettingsIni.SetSingleKey(iniPath, "volumetrics_quality", "low");
-                    GameSettingsIni.SetSingleKey(iniPath, "bvh_quality", "low");
-                    GameSettingsIni.SetSingleKey(iniPath, "rt_directional_shadows", "low");
-                    GameSettingsIni.SetSingleKey(iniPath, "rt_local_shadows", "low");
-                    GameSettingsIni.SetSingleKey(iniPath, "rt_lod_light_shadows", "off");
+                    var kv = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    kv["texture_detail"] = "full";
+                    kv["object_detail_distance"] = "0.75";
+                    kv["grass_lod"] = "0.75";
+                    kv["motion_blur"] = "off";
+                    kv["directional_shadow_quality"] = "medium";
+                    kv["local_shadow_quality"] = "medium";
+                    kv["global_illumination_quality"] = "medium";
+                    kv["volumetrics_quality"] = "low";
+                    kv["bvh_quality"] = "low";
+                    kv["rt_directional_shadows"] = "low";
+                    kv["rt_local_shadows"] = "low";
+                    kv["rt_lod_light_shadows"] = "off";
+                    kv["rain_fix"] = _cfg.RainFix ? "on" : "off";
+                    GameSettingsIni.Save(iniPath, kv);
                 }
                 else
                 {
@@ -4055,6 +4524,9 @@ namespace DaruLauncher
             {
                 // Matches DARU_720p_RTX2050_3050_Pack/data/7952987A/settings.ini
                 kv["texture_detail"] = "1 level down";
+                kv["crowd_density"] = "40%";
+                kv["traffic_density"] = "40%";
+                kv["rain_fix"] = "on";
                 kv["motion_blur"] = "off";
                 kv["grass_lod"] = "0.5";
                 kv["rt_dynamic_shadows"] = "off";
@@ -4401,19 +4873,19 @@ namespace DaruLauncher
                 if (dr == DialogResult.Cancel) return;
                 if (dr == DialogResult.Yes) { ApplyNvShaderHeap(); }
             }
-            else if (!precompile && (_missingAction == "pagefile_missing" || (_missingAction == "pagefile_low" && !_pagefilePrompted)))
+
+            // Standalone so missing pagefile / old driver warnings are never masked by _missingAction priority.
+            if (!precompile)
             {
-                bool isMissing = _missingAction == "pagefile_missing";
-                _pagefilePrompted = true;
-                var msCheck = NativeApi.GetMemoryStatus();
-                long physMb = (long)(msCheck.ullTotalPhys >> 20);
-                long commitMb = (long)(msCheck.ullTotalPageFile >> 20);
-                if (isMissing || physMb <= 13312)
+                bool pfMiss, pfLow; long pfPhys, pfCommit, pfSize; string pfSum, pfMsg;
+                QueryPagefileStatus(out pfMiss, out pfLow, out pfPhys, out pfCommit, out pfSize, out pfSum, out pfMsg);
+                if ((pfMiss || (pfLow && pfPhys <= 13312)) && (pfMiss || !_pagefilePrompted))
                 {
+                    _pagefilePrompted = true;
                     DialogResult dr = MessageBox.Show(
-                        (isMissing
+                        (pfMiss
                             ? "No Windows Paging File is active. Daru needs virtual memory commit headroom and will crash or freeze without a pagefile.\n\n"
-                            : string.Format("Your PC has {0:F1} GB RAM and a {1:F1} GB Windows commit limit. Low commit headroom (< 28 GB) can cause shader-compile stalls or OOM.\n\n", physMb / 1024.0, commitMb / 1024.0)) +
+                            : string.Format("Your PC has {0:F1} GB RAM and a {1:F1} GB Windows commit limit. Low commit headroom (< 28 GB) can cause shader-compile stalls or OOM.\n\n", pfPhys / 1024.0, pfCommit / 1024.0)) +
                         "Configure a 24–32 GB Windows Paging File now (1 Admin UAC prompt; restart required afterwards)?\n\n" +
                         "Yes = Fix Pagefile\nNo = Launch anyway",
                         "Daru — Windows Paging File",
@@ -4421,6 +4893,25 @@ namespace DaruLauncher
                         MessageBoxIcon.Warning);
                     if (dr == DialogResult.Cancel) return;
                     if (dr == DialogResult.Yes) { ApplyPagefileFix(); }
+                }
+
+                if (!_driverWarned && _gpu.IsNvidia && (_cfg.Sm86Enabled || string.Equals(_cfg.Upscaler, "dlss", StringComparison.OrdinalIgnoreCase) || string.Equals(_cfg.FrameGenerator, "dlss", StringComparison.OrdinalIgnoreCase)))
+                {
+                    int nvMajor; string nvDisp;
+                    if (NativeApi.QueryNvidiaDriverVersion(out nvMajor, out nvDisp) && nvMajor > 0 && nvMajor < 580)
+                    {
+                        _driverWarned = true;
+                        string sm86Note = _cfg.Sm86Enabled ? " (SM86 Frame Gen especially requires newer drivers)" : "";
+                        DialogResult drDrv = MessageBox.Show(
+                            "Your NVIDIA driver (" + nvDisp + ") is older than R580" + sm86Note + ".\n" +
+                            "Older drivers can cause 0x8007000E / Device Lost crashes or broken Frame Gen.\n\n" +
+                            "Update your NVIDIA driver to 580+ for best stability.\n\n" +
+                            "Yes = Launch anyway\nNo = Cancel",
+                            "Daru — Old NVIDIA Driver",
+                            MessageBoxButtons.YesNo,
+                            MessageBoxIcon.Warning);
+                        if (drDrv != DialogResult.Yes) return;
+                    }
                 }
             }
 
@@ -5898,7 +6389,7 @@ namespace DaruLauncher
                 bool has = HasSm86Files();
                 _lblSm86RowDesc.Text = _installingSm86
                     ? "Downloading & verifying dlssg_for_sm86 v0.4.3-bugfix2..."
-                    : (has ? (_cfg.Sm86Enabled ? "Installed & active (M-INT8 + CUDA XeSS-FG, Gen-B mirrored)" : "Installed (click button to turn ON)") : "Required for smoothest FPS \u00B7 1-click download & install (~139 MB, SHA-256 verified)");
+                    : (has ? (_cfg.Sm86Enabled ? "Installed & active (M-INT8 + CUDA XeSS-FG, Gen-B mirrored)" : "Installed (click button to turn ON)") : "Optional (6 GB+ recommended) \u00B7 1-click download & install (~139 MB, SHA-256 verified)");
             }
             if (_btnChipLowLat != null) { _btnChipLowLat.Text = _cfg.LowLatencyFg ? "Low-Lat FG: ON" : "Low-Lat FG: OFF"; _btnChipLowLat.Primary = _cfg.LowLatencyFg; _btnChipLowLat.Invalidate(); }
             if (_btnChipBackup != null) { _btnChipBackup.Text = _cfg.AutoSaveBackup ? "Auto Backup: ON" : "Auto Backup: OFF"; _btnChipBackup.Primary = _cfg.AutoSaveBackup; _btnChipBackup.Invalidate(); }
@@ -5922,6 +6413,7 @@ namespace DaruLauncher
                 _cfg.Sharpening = p.Sharp;
                 _cfg.FrameGen = p.FrameGen;
                 _cfg.FpsCap = "60";
+                _cfg.LowLatencyFg = true;
                 _cfg.ForceAf = is6 ? "16" : "8";
                 _cfg.StreamBudget = "Auto";
                 if (!_cfg.GtxMode && _gpu.IsNvidia && !_gpu.IsGtx16 && !_gpu.IsLegacyNoMesh)
@@ -5941,8 +6433,8 @@ namespace DaruLauncher
                 Directory.CreateDirectory(Path.GetDirectoryName(iniPath));
                 var kv = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 kv["texture_detail"] = is6 ? "full" : "1 level down";
-                kv["crowd_density"] = is6 ? "75%" : "50%";
-                kv["traffic_density"] = is6 ? "75%" : "50%";
+                kv["crowd_density"] = is6 ? "75%" : "40%";
+                kv["traffic_density"] = is6 ? "75%" : "40%";
                 kv["vrs_enabled"] = "on";
                 kv["vehicle_hd_count"] = is6 ? "2" : "0";
                 kv["small_cull_threshold"] = is6 ? "0.5" : "1";
@@ -5991,7 +6483,7 @@ namespace DaruLauncher
             {
                 string extra = is6
                     ? "6 GB tier: texture_detail=full, AF 16, C75, HD vehicles=2, KEPT_MIPS=64, SUN_ATLAS=1536, VOL_RAYMARCH_LOW=0\n(Note: switching 4 GB <-> 6 GB briefly refreshes the pipeline manifest.)"
-                    : "4 GB tier: texture_detail=1 level down, AF 8, C50, HD vehicles=0, KEPT_MIPS=16, SUN_ATLAS=1024, VOL_RAYMARCH_LOW=1, stream_budget>=3072";
+                    : "4 GB tier: texture_detail=1 level down, AF 8, C40, HD vehicles=0, KEPT_MIPS=16, SUN_ATLAS=1024, VOL_RAYMARCH_LOW=1, stream_budget>=3072";
                 MessageBox.Show("Applied " + p.Title + " (" + _cfg.VramMode + "):\n\n" + p.Res + ", DLSS " + p.Scale + " Preset L, FG " + p.FrameGen + "\n" + extra + "\nShared: PSO_LRU=1 (5400/8), VRS ON, Cinematic FX ON, Rain Fix " + (_cfg.RainFix ? "ON" : "OFF"),
                     "Daru \u2014 Preset Applied", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }

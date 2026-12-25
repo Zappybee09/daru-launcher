@@ -86,7 +86,7 @@ jobs:
       - name: Build DaruLauncher.exe and package Win64 zip
         shell: pwsh
         run: |
-          $ver = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $matches[1] } else { "1.2.0" }
+          $ver = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $matches[1] } else { "1.2.1" }
           New-Item -ItemType Directory -Force dist | Out-Null
           $zipName = "DaruLauncher-v$ver-Win64.zip"
           ./scripts/package-win64.ps1 -Version $ver -OutZip "dist/$zipName"
