@@ -50,7 +50,9 @@ $cscArgs = @(
     "/r:System.Drawing.dll",
     "/r:System.IO.Compression.dll",
     "/r:System.IO.Compression.FileSystem.dll",
-    "/r:System.Windows.Forms.dll"
+    "/r:System.Windows.Forms.dll",
+    "/r:C:\Windows\Microsoft.NET\Framework64\v4.0.30319\WPF\PresentationCore.dll",
+    "/r:C:\Windows\Microsoft.NET\Framework64\v4.0.30319\WPF\WindowsBase.dll"
 )
 if (Test-Path -LiteralPath $logoPng) {
     $cscArgs += "/resource:$logoPng,daru_logo.png"

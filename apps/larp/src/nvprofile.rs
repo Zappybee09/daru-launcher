@@ -97,8 +97,12 @@ fn zeroed<T>() -> Box<T> {
     unsafe { Box::new(std::mem::zeroed()) }
 }
 
-pub fn bytes_of(mb: u32) -> u32 {
+fn bytes_of(mb: u32) -> u32 {
     mb << 20
+}
+
+fn checked_heap_bytes(mb: u32) -> Option<u32> {
+    (1..=MAX_HEAP_MIB).contains(&mb).then(|| bytes_of(mb))
 }
 
 /// Capture the real executable before `LARP_HOST_NAME` masks it for mods.
@@ -364,10 +368,9 @@ pub fn query_heap_mb(exe: &str) -> Option<Option<u32>> {
 }
 
 pub fn install(mb: u32, exes: &[String]) -> Result<()> {
-    if !(1..=MAX_HEAP_MIB).contains(&mb) {
+    let Some(bytes) = checked_heap_bytes(mb) else {
         bail!("--mb {mb}: expected 1..={MAX_HEAP_MIB}");
-    }
-    let bytes = bytes_of(mb);
+    };
     let drs = Drs::open()?;
     let ours = match drs.find_profile(PROFILE)? {
         Some(handle) => handle,
@@ -426,6 +429,16 @@ pub fn remove() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn heap_sizes_fit_the_driver_setting() {
+        assert_eq!(checked_heap_bytes(0), None);
+        assert_eq!(checked_heap_bytes(1), Some(1 << 20));
+        assert_eq!(checked_heap_bytes(2048), Some(1 << 31));
+        assert_eq!(checked_heap_bytes(4095), Some(0xfff0_0000));
+        assert_eq!(checked_heap_bytes(4096), None);
+        assert_eq!(checked_heap_bytes(u32::MAX), None);
+    }
 
     #[test]
     fn a_refused_write_asks_for_an_administrator_prompt() {

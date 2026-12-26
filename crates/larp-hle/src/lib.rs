@@ -37,6 +37,7 @@ pub mod mousehook;
 pub mod modules;
 pub mod inputnames;
 pub mod population;
+pub mod rainfix;
 mod registry;
 pub mod rainrange;
 pub mod runtime;

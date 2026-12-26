@@ -189,7 +189,7 @@ enum Command {
     },
     /// Bundle the latest logs and settings into a ZIP. Review it for personal information before sharing.
     ZipLogs,
-    /// Inspect or set NVIDIA shader heap size in MiB.
+    /// Inspect or set NVIDIA shader heap size in MiB to help prevent `0x887A0005` Device Lost crashes.
     #[cfg(windows)]
     NvProfile {
         /// Set the shader heap in MiB (requires Administrator).

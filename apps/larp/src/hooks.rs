@@ -2827,6 +2827,34 @@ pub fn first_person(blake3_hex: &str, base: usize) {
     }
 }
 
+/// The title's update of its weather as it was (`larp_game::hooks::RainFix`).
+static WEATHER_UPDATE: AtomicUsize = AtomicUsize::new(0);
+
+extern "C" fn weather_updated() {
+    // SAFETY: the title's own function, taking and returning nothing, on the title's thread.
+    unsafe {
+        std::mem::transmute::<usize, extern "C" fn()>(WEATHER_UPDATE.load(Ordering::Acquire))();
+        larp_hle::rainfix::updated();
+    }
+}
+
+/// Detours the title's weather update in the image at `base` so `rain_fix` brings back missing rain.
+pub fn rain_fix(blake3_hex: &str, base: usize) {
+    let Some(r) = larp_game::hooks::hooks(blake3_hex).and_then(|h| h.rain_fix.as_ref()) else {
+        tracing::warn!("hook: none for this build (weather update): the rain fix does nothing");
+        return;
+    };
+    larp_hle::rainfix::hooked(base, r);
+    let f = &r.update;
+    // SAFETY: verified build hash mapped at `base`, before title code runs.
+    match unsafe {
+        larp_loader::detour(base + f.rva, f.entry, f.rip_relative, weather_updated as *const () as usize, &WEATHER_UPDATE)
+    } {
+        Ok(()) => tracing::info!("hook: the weather update at title+{:#x} (rain fix)", f.rva),
+        Err(e) => tracing::warn!("hook: the weather update at title+{:#x} not placed: {e}; the rain fix does nothing", f.rva),
+    }
+}
+
 /// From SAS CNF LARP LAUNCHER 1.4.2 (SASKOMANDO, GPL-3.0, 3c3ed03):
 /// takes out the title's limit on the camera's turn between two frames,
 /// which made the motion vectors of fast turns far too short

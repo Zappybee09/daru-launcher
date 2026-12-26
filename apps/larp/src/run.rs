@@ -287,6 +287,7 @@ pub fn run(
     crate::hooks::settings(&hash, image.base());
     crate::hooks::lod_scale(&hash, image.base());
     crate::hooks::first_person(&hash, image.base());
+    crate::hooks::rain_fix(&hash, image.base());
     crate::hooks::population(&hash, image.base());
     // Live screen effect toggles (vignette, film grain, lens flares, chromatic aberration).
     // SAFETY: mapped title image, before title code runs.

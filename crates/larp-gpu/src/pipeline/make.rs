@@ -1814,9 +1814,34 @@ fn queue(p: &Arc<Pending>) {
     if queue_skips_warmed(p.warmed.load(Ordering::Relaxed), p.world.load(Ordering::Relaxed)) {
         return;
     }
+    // `LARP_ONLY_DRAWN=1` (from Potato 5.0.4, GPL-3.0): skip pre-building graphics pipelines never drawn before.
+    if !p.computes() && p.base.is_none() && !p.world.load(Ordering::Relaxed) && !worth_making(&p.key) {
+        return;
+    }
     if super::skipped_shader(&p.shaders).is_none() && !p.shaders.is_empty() {
         start(p, QUEUED);
     }
+}
+
+pub(super) fn worth_making(key: &str) -> bool {
+    static LIST: OnceLock<Option<std::collections::HashSet<String>>> = OnceLock::new();
+    LIST.get_or_init(|| {
+        let on = std::env::var("LARP_ONLY_DRAWN").is_ok_and(|v| v.trim() == "1");
+        let list = on.then(super::created::drawn).filter(|l| list_is_of_use(l.len()));
+        if on {
+            tracing::info!(
+                listed = list.as_ref().map_or(0, |l| l.len()),
+                "pipelines (LARP_ONLY_DRAWN): graphics pipelines made ahead are those that were drawn before"
+            );
+        }
+        list
+    })
+    .as_ref()
+    .is_none_or(|l| l.contains(key))
+}
+
+fn list_is_of_use(names: usize) -> bool {
+    names >= 3000
 }
 
 /// Whether [`queue`] leaves a pipeline to its first draw: one warmed from
