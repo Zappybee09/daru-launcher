@@ -269,6 +269,13 @@ fn parse(s: &Setting, value: &str) -> Option<Pick> {
         .map(Some)
 }
 
+fn parse_custom_output_size(text: &str) -> Option<f64> {
+    let (w, h) = text.trim().split_once(['x', 'X', '×'])?;
+    let w = w.trim().parse::<u32>().ok()?;
+    let h = h.trim().parse::<u32>().ok()?;
+    ((1..=65535).contains(&w) && (1..=65535).contains(&h)).then(|| size(w, h))
+}
+
 fn parse_scale_env(text: &str, min: f64, max: f64) -> Option<f64> {
     let t = text.trim();
     let v = if let Some(pct) = t.strip_suffix('%') {
@@ -277,17 +284,6 @@ fn parse_scale_env(text: &str, min: f64, max: f64) -> Option<f64> {
         t.parse::<f64>().ok()?
     };
     (v.is_finite() && (min..=max).contains(&v)).then_some(v)
-}
-
-fn parse_custom_resolution(raw: &str) -> Option<(u32, u32)> {
-    let t = raw.trim();
-    let (ws, hs) = t.split_once('x').or_else(|| t.split_once('X'))?;
-    let w = ws.trim().parse::<u32>().ok()?;
-    let h = hs.trim().parse::<u32>().ok()?;
-    if !(640..=7680).contains(&w) || !(360..=4320).contains(&h) || w % 2 != 0 || h % 2 != 0 {
-        return None;
-    }
-    Some((w, h))
 }
 
 /// The environment's value for `s`, if a variable fixes it.
@@ -352,14 +348,11 @@ fn env(s: &Setting) -> Option<(String, f64)> {
             t => s.choices.iter().find(|c| c.text.eq_ignore_ascii_case(t)).map(|c| c.value),
         },
         // One of the title's sizes, by its text (`2560x1440`), shorthand (`1440p`),
-        // or any even custom `WxH` inside 640x360..=7680x4320.
+        // or a custom `WxH` with each side in 1..=65535.
         Target::OutputSize { .. } => {
             let key = output_size_alias(&text);
-            s.choices
-                .iter()
-                .find(|c| c.text.eq_ignore_ascii_case(key))
-                .map(|c| c.value)
-                .or_else(|| parse_custom_resolution(key).map(|(w, h)| larp_game::settings::size(w, h)))
+            s.choices.iter().find(|c| c.text.eq_ignore_ascii_case(key)).map(|c| c.value)
+                .or_else(|| parse_custom_output_size(key))
         }
         // The levels down, 0 to 2 (0 or 1 for a switch), or one of the
         // option's own values.
@@ -1468,7 +1461,7 @@ mod tests {
 
     use super::{
         Opt, Pick, State, applying, env, file, get, legacy_ui_size, lod_hold, lod_say, menu,
-        parse, put, state,
+        parse, parse_custom_output_size, put, state,
     };
 
     #[test]
@@ -1496,10 +1489,11 @@ mod tests {
         assert_eq!(parsed_dims("2160p"), Some((3840, 2160)));
         assert_eq!(parse(res, "default"), Some(None));
         assert_eq!(parse(res, "800x600"), None);
-        assert_eq!(super::parse_custom_resolution("1366x768"), Some((1366, 768)));
-        assert_eq!(super::parse_custom_resolution("1600X900"), Some((1600, 900)));
-        assert_eq!(super::parse_custom_resolution("1365x768"), None);
-        assert_eq!(super::parse_custom_resolution("320x240"), None);
+        assert_eq!(parse_custom_output_size("800x600").map(size_of), Some((800, 600)));
+        assert_eq!(parse_custom_output_size("3440 × 1440").map(size_of), Some((3440, 1440)));
+        assert_eq!(parse_custom_output_size("65536x1"), None);
+        assert_eq!(parse_custom_output_size("0x720"), None);
+        assert_eq!(parse_custom_output_size("1920x"), None);
     }
 
     #[test]
