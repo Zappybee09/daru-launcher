@@ -1390,6 +1390,7 @@ pub struct Hooks {
     pub audio_mix_unlock: Option<AudioMixUnlock>,
     pub spatial_audio_init: Option<SpatialAudioInit>,
     pub first_person: Option<FirstPerson>,
+    pub rain_fix: Option<RainFix>,
     pub population: Option<Population>,
     /// From SAS CNF LARP LAUNCHER 1.4.2 (SASKOMANDO, GPL-3.0, its `sas` branch, 3c3ed03):
     /// the jump to where the title turns the last frame's camera towards
@@ -2162,6 +2163,19 @@ const HOOKS: &[Hooks] = &[Hooks {
         view_mode_at: 0x98,
     }),
     // ja +326h becomes nops.
+    rain_fix: Some(RainFix {
+        // push rsi; sub rsp, 50h.
+        update: Function { rva: 0x237_0F50, entry: &[0x56, 0x48, 0x83, 0xEC, 0x50], rip_relative: &[] },
+        types: 0xAB4_5EB8,
+        type_count: 0xAB4_5E80,
+        previous: 0xAB4_6190,
+        next: 0xAB4_6194,
+        blend: 0xAB4_6198,
+        forced: [0xAB4_6418, 0xAB4_61CC],
+        level: 0x9E6_FFD0,
+        cutscene: 0x9E4_0E38,
+        mission: 0x856_E340,
+    }),
     turn_limit: Some(Load { rva: 0x87_52D4, old: &[0x0F, 0x87, 0x26, 0x03, 0, 0], new: &[0x90; 6] }),
     population: Some(Population {
         // sub rsp, 48h; vmovaps [rsp+30h], xmm7.
@@ -2229,6 +2243,22 @@ pub struct FirstPerson {
     /// that holds the view mode, a u32 at `view_mode_at` in it.
     pub view_state: usize,
     pub view_mode_at: usize,
+}
+
+/// The title's weather, for the rain some of its wet weather goes without (`larp_hle::rainfix`).
+/// Learned from VODKA 0.9.2 / Potato 5.0.4 (GPL-3.0).
+#[derive(Debug, Clone, Copy)]
+pub struct RainFix {
+    pub update: Function,
+    pub types: usize,
+    pub type_count: usize,
+    pub previous: usize,
+    pub next: usize,
+    pub blend: usize,
+    pub forced: [usize; 2],
+    pub level: usize,
+    pub cutscene: usize,
+    pub mission: usize,
 }
 
 /// Population density getter functions in the title executable (`larp_hle::population`),

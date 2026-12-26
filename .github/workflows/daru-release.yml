@@ -86,14 +86,19 @@ jobs:
       - name: Build DaruLauncher.exe and package Win64 zip
         shell: pwsh
         run: |
-          $ver = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $matches[1] } else { "1.1.1" }
+          $ver = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $matches[1] } else { "1.2.1" }
           New-Item -ItemType Directory -Force dist | Out-Null
-          ./scripts/package-win64.ps1 -Version $ver -OutZip "dist/DaruLauncher-v$ver-Win64.zip"
+          $zipName = "DaruLauncher-v$ver-Win64.zip"
+          ./scripts/package-win64.ps1 -Version $ver -OutZip "dist/$zipName"
+          $sha = (Get-FileHash -LiteralPath "dist/$zipName" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$sha  $zipName" | Set-Content -LiteralPath "dist/SHA256SUMS.txt" -Encoding ascii
 
       - uses: actions/upload-artifact@v4
         with:
           name: daru-windows
-          path: dist/DaruLauncher-v*-Win64.zip
+          path: |
+            dist/DaruLauncher-v*-Win64.zip
+            dist/SHA256SUMS.txt
 
   publish-release:
     name: Publish GitHub Release
@@ -112,3 +117,4 @@ jobs:
           generate_release_notes: true
           files: |
             dist/DaruLauncher-v*-Win64.zip
+            dist/SHA256SUMS.txt
