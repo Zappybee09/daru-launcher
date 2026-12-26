@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Globalization;
+using System.Threading;
 using DaruLauncher;
 
 // Compile with LarpUniversalLauncher.cs and /main:SettingsSearchCheck.
@@ -25,6 +26,38 @@ static class SettingsSearchCheck
         }
     }
 
+    static void CheckCultureAndUpdates()
+    {
+        CultureInfo previous = Thread.CurrentThread.CurrentCulture;
+        try
+        {
+            Thread.CurrentThread.CurrentCulture = new CultureInfo("tr-TR");
+            using (var row = new SettingRowPanel("oldkey", "category", "oldtitle", "olddesc", 1))
+            {
+                row.SettingKey = "newkey";
+                row.TitleText = "İ ı ß Σ σ ς É e\u0301";
+                row.DescText = "newdesc";
+                foreach (string input in new[] { "oldkey", "oldtitle", "olddesc", "newkey", "newdesc", "İ", "ı", "ß", "Σ", "σ", "ς", "É", "e\u0301" })
+                {
+                    string query = input.ToLowerInvariant();
+                    if (Original(row, query) != row.MatchesNormalizedSearch(query))
+                        throw new Exception("Culture or update mismatch: " + input);
+                }
+                row.SettingKey = null;
+                row.TitleText = "";
+                row.DescText = null;
+                if (!row.MatchesNormalizedSearch("") || row.MatchesNormalizedSearch("newkey") || row.MatchesNormalizedSearch("newdesc"))
+                    throw new Exception("Null or empty cache mismatch");
+            }
+            using (var row = new SettingRowPanel(null, "category", null, null, 1) { TitleText = "object initializer" })
+            {
+                if (!row.MatchesNormalizedSearch("initializer") || row.MatchesNormalizedSearch("missing"))
+                    throw new Exception("Initial null values mismatch");
+            }
+        }
+        finally { Thread.CurrentThread.CurrentCulture = previous; }
+    }
+
     [STAThread]
     static void Main(string[] args)
     {
@@ -32,6 +65,7 @@ static class SettingsSearchCheck
         var rows = new SettingRowPanel[definitions.Length];
         try
         {
+            CheckCultureAndUpdates();
             for (int i = 0; i < definitions.Length; i++)
             {
                 var def = definitions[i];
