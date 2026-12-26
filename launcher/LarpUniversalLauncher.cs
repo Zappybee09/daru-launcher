@@ -1501,7 +1501,17 @@ namespace DaruLauncher
 
     class SettingRowPanel : Panel
     {
-        public string SettingKey, Category, TitleText, DescText;
+        private string _settingKey, _titleText, _descText;
+        private string _searchKey = "", _searchTitle = "", _searchDesc = "";
+        public string SettingKey { get { return _settingKey; } set { _settingKey = value; _searchKey = (value ?? "").ToLowerInvariant(); } }
+        public string TitleText { get { return _titleText; } set { _titleText = value; _searchTitle = (value ?? "").ToLowerInvariant(); } }
+        public string DescText { get { return _descText; } set { _descText = value; _searchDesc = (value ?? "").ToLowerInvariant(); } }
+        public string Category;
+
+        public bool MatchesNormalizedSearch(string query)
+        {
+            return query.Length == 0 || _searchTitle.Contains(query) || _searchKey.Contains(query) || _searchDesc.Contains(query);
+        }
         public bool IsModified;
         public Palette Pal;
         public Control RightControl;
@@ -2657,10 +2667,7 @@ namespace DaruLauncher
                 bool catOk = _advFilter == "All"
                     || (_advFilter == "Modified" && row.IsModified)
                     || string.Equals(row.Category, _advFilter, StringComparison.OrdinalIgnoreCase);
-                bool txtOk = q.Length == 0
-                    || row.TitleText.ToLowerInvariant().Contains(q)
-                    || row.SettingKey.ToLowerInvariant().Contains(q)
-                    || row.DescText.ToLowerInvariant().Contains(q);
+                bool txtOk = row.MatchesNormalizedSearch(q);
                 row.Visible = catOk && txtOk;
             }
             _advListHost.ResumeLayout(true);
