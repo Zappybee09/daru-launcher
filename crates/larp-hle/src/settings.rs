@@ -1456,7 +1456,7 @@ mod tests {
 
     use super::{
         Opt, Pick, State, applying, env, file, get, legacy_ui_size, lod_hold, lod_say, menu,
-        parse, put, state,
+        parse, parse_custom_output_size, put, state,
     };
 
     #[test]
