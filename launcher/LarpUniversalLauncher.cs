@@ -905,7 +905,12 @@ namespace DaruLauncher
                 if (string.IsNullOrEmpty(kv.Value) || kv.Value.Equals("default", StringComparison.OrdinalIgnoreCase))
                     merged.Remove(kv.Key);
                 else
+                {
+                    // Keep the caller's canonical spelling when updating an existing key.
+                    // The game compares setting names case-sensitively.
+                    merged.Remove(kv.Key);
                     merged[kv.Key] = kv.Value;
+                }
             }
 
             StringBuilder sb = new StringBuilder();
@@ -916,6 +921,173 @@ namespace DaruLauncher
             sb.AppendLine("[untested]");
             foreach (var kv in merged.Where(p => !picSet.Contains(p.Key))) sb.AppendLine(kv.Key + " = " + kv.Value);
             File.WriteAllText(iniPath, sb.ToString(), new UTF8Encoding(false));
+        }
+    }
+
+    static class SunShadowWorkaround
+    {
+        private static readonly Dictionary<string, string> Updates = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "directional_screen_space_shadow_quality", "0" },
+            { "rt_directional_shadows", "low" },
+            { "shadow_soft_shadows", "low" }
+        };
+
+        private sealed class IniText
+        {
+            public string Text;
+            private Encoding encoding;
+            private byte[] prefix;
+
+            public static IniText Read(byte[] bytes)
+            {
+                var doc = new IniText();
+                int skip = 0;
+                if (bytes.Length >= 2 && bytes[0] == 0xff && bytes[1] == 0xfe)
+                {
+                    doc.encoding = new UnicodeEncoding(false, true, true); skip = 2;
+                }
+                else if (bytes.Length >= 2 && bytes[0] == 0xfe && bytes[1] == 0xff)
+                {
+                    doc.encoding = new UnicodeEncoding(true, true, true); skip = 2;
+                }
+                else
+                {
+                    doc.encoding = new UTF8Encoding(false, true);
+                    if (bytes.Length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf) skip = 3;
+                }
+                doc.prefix = bytes.Take(skip).ToArray();
+                try { doc.Text = doc.encoding.GetString(bytes, skip, bytes.Length - skip); }
+                catch (DecoderFallbackException ex)
+                {
+                    throw new IOException("Unsupported settings.ini encoding. Keep a copy, then save the file as UTF-8 or BOM-marked UTF-16 and try again.", ex);
+                }
+                if (doc.Text.IndexOf('\0') >= 0)
+                    throw new IOException("Unsupported settings.ini encoding. Keep a copy, then save the file as UTF-8 or BOM-marked UTF-16 and try again.");
+                return doc;
+            }
+
+            public byte[] Encode(string text) { return prefix.Concat(encoding.GetBytes(text)).ToArray(); }
+        }
+
+        private static string Key(string line)
+        {
+            string trimmed = line.TrimStart();
+            if (trimmed.Length == 0 || trimmed[0] == ';' || trimmed[0] == '#' || trimmed[0] == '[') return "";
+            int eq = line.IndexOf('=');
+            if (eq < 1) return "";
+            string key = line.Substring(0, eq).Trim();
+            // The game requires canonical, case-sensitive setting names.
+            return Updates.Keys.FirstOrDefault(k => k.Equals(key, StringComparison.OrdinalIgnoreCase)) ?? "";
+        }
+
+        private static string Newline(string[] parts) { return parts.Length > 1 ? parts[1] : Environment.NewLine; }
+
+        private static void AppendSection(StringBuilder result, IEnumerable<string> lines, string newline)
+        {
+            var entries = lines.ToList();
+            if (entries.Count == 0) return;
+            if (result.Length > 0 && result[result.Length - 1] != '\r' && result[result.Length - 1] != '\n') result.Append(newline);
+            result.Append(newline).Append("[untested]").Append(newline);
+            foreach (string line in entries) result.Append(line).Append(newline);
+        }
+
+        public static string Apply(string iniPath)
+        {
+            if (!File.Exists(iniPath)) throw new FileNotFoundException("Start the game once to create settings.ini.", iniPath);
+            byte[] original = File.ReadAllBytes(iniPath);
+            IniText doc = IniText.Read(original);
+            string[] parts = Regex.Split(doc.Text, "(\r\n|\r|\n)");
+            string newline = Newline(parts);
+            var result = new StringBuilder(doc.Text.Length + 128);
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < parts.Length; i += 2)
+            {
+                string line = parts[i];
+                string key = Key(line);
+                if (key.Length > 0)
+                {
+                    int eq = line.IndexOf('=');
+                    int start = eq + 1;
+                    while (start < line.Length && (line[start] == ' ' || line[start] == '\t')) start++;
+                    int end = line.IndexOfAny(new[] { ';', '#' }, start);
+                    if (end < 0) end = line.Length;
+                    int comment = end;
+                    while (end > start && (line[end - 1] == ' ' || line[end - 1] == '\t')) end--;
+                    int keyStart = 0;
+                    while (keyStart < eq && char.IsWhiteSpace(line[keyStart])) keyStart++;
+                    int keyEnd = eq;
+                    while (keyEnd > keyStart && char.IsWhiteSpace(line[keyEnd - 1])) keyEnd--;
+                    line = line.Substring(0, keyStart) + key + line.Substring(keyEnd, start - keyEnd) + Updates[key]
+                        + (comment == start && comment < line.Length ? " " : "") + line.Substring(end);
+                    seen.Add(key);
+                }
+                result.Append(line);
+                if (i + 1 < parts.Length) result.Append(parts[i + 1]);
+            }
+            AppendSection(result, Updates.Where(p => !seen.Contains(p.Key)).Select(p => p.Key + " = " + p.Value), newline);
+            return Write(iniPath, original, doc.Encode(result.ToString()), ".sun-shadow-");
+        }
+
+        // Restore only the affected settings, leaving subsequent unrelated edits in place.
+        public static string Restore(string iniPath, string backupPath)
+        {
+            string ini = Path.GetFullPath(iniPath);
+            string backup = Path.GetFullPath(backupPath);
+            string pattern = "^" + Regex.Escape(Path.GetFileName(ini)) + @"\.(sun-shadow|before-shadow-undo)-[0-9a-fA-F]{32}\.bak$";
+            if (!string.Equals(Path.GetDirectoryName(ini), Path.GetDirectoryName(backup), StringComparison.OrdinalIgnoreCase)
+                || !Regex.IsMatch(Path.GetFileName(backup), pattern, RegexOptions.IgnoreCase))
+                throw new IOException("Choose a sun-shadow backup next to settings.ini.");
+            byte[] original = File.ReadAllBytes(ini);
+            IniText current = IniText.Read(original);
+            IniText saved = IniText.Read(File.ReadAllBytes(backup));
+            string[] parts = Regex.Split(current.Text, "(\r\n|\r|\n)");
+            var savedLines = Regex.Split(saved.Text, "\r\n|\r|\n").Where(l => Key(l).Length > 0).ToList();
+            var currentLines = parts.Where((l, i) => i % 2 == 0 && Key(l).Length > 0).ToList();
+            if (currentLines.SequenceEqual(savedLines)) return null;
+            var result = new StringBuilder(current.Text.Length + 128);
+            for (int i = 0; i < parts.Length; i += 2)
+            {
+                if (Key(parts[i]).Length > 0) continue;
+                result.Append(parts[i]);
+                if (i + 1 < parts.Length) result.Append(parts[i + 1]);
+            }
+            AppendSection(result, savedLines, Newline(parts));
+            return Write(ini, original, current.Encode(result.ToString()), ".before-shadow-undo-");
+        }
+
+        public static string DescribeBackup(string backupPath)
+        {
+            IniText saved = IniText.Read(File.ReadAllBytes(backupPath));
+            var lines = Regex.Split(saved.Text, "\\r\\n|\\r|\\n")
+                .Where(l => Key(l).Length > 0).ToList();
+            return lines.Count == 0 ? "(No shadow settings were written in this backup.)" : string.Join("\n", lines);
+        }
+
+        private static string Write(string path, byte[] original, byte[] updated, string backupPrefix)
+        {
+            if (original.SequenceEqual(updated)) return null;
+            string id = Guid.NewGuid().ToString("N");
+            string backup = path + backupPrefix + id + ".bak";
+            string temp = path + ".sun-shadow-" + id + ".tmp";
+            File.Copy(path, backup, false);
+            if (!File.ReadAllBytes(backup).SequenceEqual(original))
+                throw new IOException("settings.ini changed while making the backup. Close the game and try again.");
+            bool created = false;
+            try
+            {
+                using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    created = true;
+                    stream.Write(updated, 0, updated.Length);
+                    stream.Flush(true);
+                }
+                if (!File.ReadAllBytes(path).SequenceEqual(original))
+                    throw new IOException("settings.ini changed during the update. Close the game and try again.");
+                File.Replace(temp, path, null);
+            }
+            finally { if (created && File.Exists(temp)) File.Delete(temp); }
+            return backup;
         }
     }
 
@@ -2971,6 +3143,15 @@ namespace DaruLauncher
             if (_gpu.IsNvidia && NeedsExternalMfg()) AddRow(flp, "MFG Unlocker (RTX 30/20)", "SHA-256 verified Universal MFG Unlocker (bin\\mfg\\winmm.dll).", mfgBox);
             AddRow(flp, "Windows GPU Preference", "Force discrete GPU (High Performance) for Daru.", gpuBox);
             if (_gpu.IsNvidia) AddRow(flp, "NVIDIA Shader Heap", "Raise driver shader heap (1024+ MiB) to prevent 0x887A0005 crashes.", nvHeapBox);
+            if (_gpu.IsNvidia)
+            {
+                AccentButton shadowFix = new AccentButton("Try Shadow Fix") { Size = Z(148, 30) };
+                shadowFix.Click += (s, e) => ApplySunShadowWorkaround();
+                AddRow(flp, "Blocky Sun Shadows", "Optional NVIDIA workaround. Lowers sun-shadow quality. Restart the game after applying.", shadowFix);
+            }
+            AccentButton shadowUndo = new AccentButton("Restore Shadows...") { Size = Z(148, 30) };
+            shadowUndo.Click += (s, e) => RestoreSunShadowWorkaround();
+            AddRow(flp, "Restore Shadow Settings", "Preview and restore three shadow settings from a shadow backup.", shadowUndo);
             AccentButton compileThreads = new AccentButton("Compile Threads...") { Size = Z(148, 30) };
             compileThreads.Click += (s, e) => ConfigureCompileThreads();
             AddRow(flp, "Shader Compile Threads", "Auto uses the existing memory-aware limit. More threads may use more RAM.", compileThreads);
@@ -3970,6 +4151,76 @@ namespace DaruLauncher
                 if (_qTraffic != null) _qTraffic.SelectedValue = (map.TryGetValue("traffic_density", out trafficVal) && !string.IsNullOrEmpty(trafficVal) && !trafficVal.Equals("default", StringComparison.OrdinalIgnoreCase)) ? trafficVal : "100%";
             }
             finally { _loadingUi = prevLoading; }
+        }
+
+        private bool CanEditSunShadows()
+        {
+            if ((_activeProc != null && !_activeProc.HasExited) || IsGameProcessRunning())
+            {
+                MessageBox.Show(this, "Close the game before changing shadow settings.", "Sun shadows",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
+            return true;
+        }
+
+        private void ShowSunShadowResult(string backup, bool restored)
+        {
+            string message = backup == null ? "The settings already match." :
+                (restored ? "Shadow settings restored." : "Shadow settings changed. Restart the game to check the visual result.")
+                + "\n\nPrevious settings backup:\n" + backup;
+            try { LoadIniRows(); }
+            catch (Exception ex) { message += "\n\nCould not refresh the settings view: " + ex.Message; }
+            MessageBox.Show(this, message, "Sun shadows", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        private void ApplySunShadowWorkaround()
+        {
+            if (!_gpu.IsNvidia || !CanEditSunShadows()) return;
+            if (MessageBox.Show(this, "Try the documented NVIDIA sun-shadow settings? This lowers shadow quality and creates a backup. Visual results are unverified.",
+                "Sun-shadow workaround", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            if (!CanEditSunShadows()) return;
+            string backup;
+            try { backup = SunShadowWorkaround.Apply(GameSettingsIni.GetPath(_larpRoot)); }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Could not change shadow settings: " + ex.Message, "Sun shadows", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            ShowSunShadowResult(backup, false);
+        }
+
+        private void RestoreSunShadowWorkaround()
+        {
+            if (!CanEditSunShadows()) return;
+            string ini = GameSettingsIni.GetPath(_larpRoot);
+            using (var dialog = new OpenFileDialog())
+            {
+                dialog.Title = "Select the shadow backup to restore";
+                dialog.Filter = "Shadow backups|settings.ini.sun-shadow-*.bak;settings.ini.before-shadow-undo-*.bak";
+                dialog.InitialDirectory = Path.GetDirectoryName(ini);
+                dialog.CheckFileExists = true;
+                dialog.RestoreDirectory = true;
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                string preview;
+                try { preview = SunShadowWorkaround.DescribeBackup(dialog.FileName); }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "Could not read the backup: " + ex.Message, "Sun shadows", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                if (MessageBox.Show(this, "Restore the three shadow settings from this backup? Other settings will be kept. Current shadow changes will be replaced.\n\n" + dialog.FileName + "\n\n" + preview,
+                    "Restore shadow settings", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+                if (!CanEditSunShadows()) return;
+                string backup;
+                try { backup = SunShadowWorkaround.Restore(ini, dialog.FileName); }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "Could not restore shadow settings: " + ex.Message, "Sun shadows", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                ShowSunShadowResult(backup, true);
+            }
         }
 
         private void ResetAllIniDefaults()

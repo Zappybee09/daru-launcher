@@ -27,6 +27,10 @@ jobs:
           cargo test -p larp-hle --lib output_size_parses_exact_and_shorthand_presets
           cargo test -p larp-hle --lib direct_camera_defaults_on_with_stick_opt_out
 
+      - name: Check launcher sun-shadow settings
+        shell: pwsh
+        run: ./launcher/tests/check-sun-shadow.ps1
+
       - name: Build custom larp.exe (release)
         run: cargo build --release -p larp
 
