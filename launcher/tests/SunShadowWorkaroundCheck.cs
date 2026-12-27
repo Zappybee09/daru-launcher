@@ -31,8 +31,12 @@ static class SunShadowWorkaroundCheck
         Require(SunShadowWorkaround.Apply(ini) == null, "Repeated application created a backup");
 
         // Simulate a later launcher save and unrelated user edits.
-        GameSettingsIni.Save(ini, new System.Collections.Generic.Dictionary<string, string> { { "resolution", "1280x720" } });
+        GameSettingsIni.Save(ini, new System.Collections.Generic.Dictionary<string, string>
+        {
+            { "resolution", "1280x720" }, { "rt_directional_shadows", "ultra" }
+        });
         string beforeUndo = File.ReadAllText(ini);
+        Require(SunShadowWorkaround.DescribeBackup(backup).Contains("RT_Directional_Shadows = high"), "Backup preview differs");
         string undoBackup = SunShadowWorkaround.Restore(ini, backup);
         Require(undoBackup != null && File.ReadAllText(undoBackup) == beforeUndo, "Undo backup differs");
         string restored = File.ReadAllText(ini);
@@ -40,9 +44,29 @@ static class SunShadowWorkaroundCheck
         Require(restored.Contains("  RT_Directional_Shadows = high  ; note"), "Undo lost original spelling or value");
         Require(restored.Contains("shadow_soft_shadows=medium") && restored.Contains("directional_screen_space_shadow_quality\t=\t3"), "Undo lost original values");
         Require(SunShadowWorkaround.Restore(ini, backup) == null, "Repeated undo changed settings");
+        SunShadowWorkaround.Restore(ini, undoBackup);
+        Require(File.ReadAllText(ini).Contains("rt_directional_shadows = ultra"), "Undo of restore lost the later shadow edit");
+        SunShadowWorkaround.Restore(ini, backup);
+        GameSettingsIni.Save(ini, new System.Collections.Generic.Dictionary<string, string> { { "rt_directional_shadows", "medium" } });
+        restored = File.ReadAllText(ini);
+        Require(restored.Contains("rt_directional_shadows = medium") && !restored.Contains("RT_Directional_Shadows"), "Later save kept non-canonical spelling");
         bool rejected = false;
-        try { SunShadowWorkaround.Restore(ini, undoBackup); } catch (IOException) { rejected = true; }
+        try { SunShadowWorkaround.Restore(ini, ini + ".launcher.bak"); } catch (IOException) { rejected = true; }
         Require(rejected, "Unrelated backup was accepted");
+    }
+
+    static void CheckSuccessiveApplies(string dir)
+    {
+        string ini = Path.Combine(dir, "successive.ini");
+        File.WriteAllText(ini, "rt_directional_shadows = high\n");
+        string first = SunShadowWorkaround.Apply(ini);
+        GameSettingsIni.Save(ini, new System.Collections.Generic.Dictionary<string, string> { { "rt_directional_shadows", "medium" } });
+        string second = SunShadowWorkaround.Apply(ini);
+        Require(first != second && SunShadowWorkaround.DescribeBackup(second).Contains("rt_directional_shadows = medium"), "Second backup did not capture the later edit");
+        SunShadowWorkaround.Restore(ini, second);
+        Require(File.ReadAllText(ini).Contains("rt_directional_shadows = medium"), "Wrong backup restored");
+        SunShadowWorkaround.Restore(ini, first);
+        Require(File.ReadAllText(ini).Contains("rt_directional_shadows = high"), "First backup not restored");
     }
 
     static void CheckMissingKeys(string dir)
@@ -111,6 +135,7 @@ static class SunShadowWorkaroundCheck
         try
         {
             CheckRoundTrip(dir);
+            CheckSuccessiveApplies(dir);
             CheckMissingKeys(dir);
             CheckUtf16(dir, false);
             CheckUtf16(dir, true);

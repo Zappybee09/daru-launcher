@@ -905,7 +905,12 @@ namespace DaruLauncher
                 if (string.IsNullOrEmpty(kv.Value) || kv.Value.Equals("default", StringComparison.OrdinalIgnoreCase))
                     merged.Remove(kv.Key);
                 else
+                {
+                    // Keep the caller's canonical spelling when updating an existing key.
+                    // The game compares setting names case-sensitively.
+                    merged.Remove(kv.Key);
                     merged[kv.Key] = kv.Value;
+                }
             }
 
             StringBuilder sb = new StringBuilder();
@@ -1029,7 +1034,7 @@ namespace DaruLauncher
         {
             string ini = Path.GetFullPath(iniPath);
             string backup = Path.GetFullPath(backupPath);
-            string pattern = "^" + Regex.Escape(Path.GetFileName(ini)) + @"\.sun-shadow-[0-9a-fA-F]{32}\.bak$";
+            string pattern = "^" + Regex.Escape(Path.GetFileName(ini)) + @"\.(sun-shadow|before-shadow-undo)-[0-9a-fA-F]{32}\.bak$";
             if (!string.Equals(Path.GetDirectoryName(ini), Path.GetDirectoryName(backup), StringComparison.OrdinalIgnoreCase)
                 || !Regex.IsMatch(Path.GetFileName(backup), pattern, RegexOptions.IgnoreCase))
                 throw new IOException("Choose a sun-shadow backup next to settings.ini.");
@@ -1049,6 +1054,14 @@ namespace DaruLauncher
             }
             AppendSection(result, savedLines, Newline(parts));
             return Write(ini, original, current.Encode(result.ToString()), ".before-shadow-undo-");
+        }
+
+        public static string DescribeBackup(string backupPath)
+        {
+            IniText saved = IniText.Read(File.ReadAllBytes(backupPath));
+            var lines = Regex.Split(saved.Text, "\\r\\n|\\r|\\n")
+                .Where(l => Key(l).Length > 0).ToList();
+            return lines.Count == 0 ? "(No shadow settings were written in this backup.)" : string.Join("\n", lines);
         }
 
         private static string Write(string path, byte[] original, byte[] updated, string backupPrefix)
@@ -3136,9 +3149,9 @@ namespace DaruLauncher
                 shadowFix.Click += (s, e) => ApplySunShadowWorkaround();
                 AddRow(flp, "Blocky Sun Shadows", "Optional NVIDIA workaround. Lowers sun-shadow quality. Restart the game after applying.", shadowFix);
             }
-            AccentButton shadowUndo = new AccentButton("Undo Shadow Fix...") { Size = Z(148, 30) };
+            AccentButton shadowUndo = new AccentButton("Restore Shadows...") { Size = Z(148, 30) };
             shadowUndo.Click += (s, e) => RestoreSunShadowWorkaround();
-            AddRow(flp, "Restore Shadow Settings", "Restore the three shadow settings from a selected sun-shadow backup.", shadowUndo);
+            AddRow(flp, "Restore Shadow Settings", "Preview and restore three shadow settings from a shadow backup.", shadowUndo);
             AccentButton compileThreads = new AccentButton("Compile Threads...") { Size = Z(148, 30) };
             compileThreads.Click += (s, e) => ConfigureCompileThreads();
             AddRow(flp, "Shader Compile Threads", "Auto uses the existing memory-aware limit. More threads may use more RAM.", compileThreads);
@@ -4183,13 +4196,20 @@ namespace DaruLauncher
             string ini = GameSettingsIni.GetPath(_larpRoot);
             using (var dialog = new OpenFileDialog())
             {
-                dialog.Title = "Select the sun-shadow backup to restore";
-                dialog.Filter = "Sun-shadow backups|settings.ini.sun-shadow-*.bak";
+                dialog.Title = "Select the shadow backup to restore";
+                dialog.Filter = "Shadow backups|settings.ini.sun-shadow-*.bak;settings.ini.before-shadow-undo-*.bak";
                 dialog.InitialDirectory = Path.GetDirectoryName(ini);
                 dialog.CheckFileExists = true;
                 dialog.RestoreDirectory = true;
                 if (dialog.ShowDialog(this) != DialogResult.OK) return;
-                if (MessageBox.Show(this, "Restore the three shadow settings from this backup? Other settings will be kept. Current shadow changes will be replaced.\n\n" + dialog.FileName,
+                string preview;
+                try { preview = SunShadowWorkaround.DescribeBackup(dialog.FileName); }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "Could not read the backup: " + ex.Message, "Sun shadows", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                if (MessageBox.Show(this, "Restore the three shadow settings from this backup? Other settings will be kept. Current shadow changes will be replaced.\n\n" + dialog.FileName + "\n\n" + preview,
                     "Restore shadow settings", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
                 if (!CanEditSunShadows()) return;
                 string backup;
