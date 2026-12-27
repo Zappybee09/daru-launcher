@@ -924,6 +924,11 @@ namespace DaruLauncher
         public static string Apply(string iniPath)
         {
             if (!File.Exists(iniPath)) throw new FileNotFoundException("Start the game once to create settings.ini.", iniPath);
+            byte[] original = File.ReadAllBytes(iniPath);
+            bool bom = original.Length >= 3 && original[0] == 0xef && original[1] == 0xbb && original[2] == 0xbf;
+            var utf8 = new UTF8Encoding(false, true);
+            string content = utf8.GetString(original, bom ? 3 : 0, original.Length - (bom ? 3 : 0));
+            if (content.IndexOf('\0') >= 0) throw new IOException("Unsupported settings.ini encoding.");
             var updates = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
                 { "directional_screen_space_shadow_quality", "0" },
@@ -931,36 +936,65 @@ namespace DaruLauncher
                 { "shadow_soft_shadows", "low" }
             };
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var lines = new List<string>(File.ReadAllLines(iniPath, Encoding.UTF8));
-            for (int i = 0; i < lines.Count; i++)
+            string[] parts = Regex.Split(content, "(\\r\\n|\\r|\\n)");
+            var result = new StringBuilder(content.Length + 128);
+            string newline = parts.Length > 1 ? parts[1] : Environment.NewLine;
+            for (int i = 0; i < parts.Length; i += 2)
             {
-                string line = lines[i];
+                string line = parts[i];
                 int eq = line.IndexOf('=');
-                if (eq < 1) continue;
-                string key = line.Substring(0, eq).Trim();
                 string value;
-                if (!updates.TryGetValue(key, out value)) continue;
-                int comment = line.IndexOfAny(new[] { ';', '#' }, eq + 1);
-                lines[i] = line.Substring(0, eq + 1) + " " + value + (comment < 0 ? "" : " " + line.Substring(comment));
-                seen.Add(key);
+                string key = eq < 1 ? "" : line.Substring(0, eq).Trim();
+                if (updates.TryGetValue(key, out value))
+                {
+                    int start = eq + 1;
+                    while (start < line.Length && (line[start] == ' ' || line[start] == '\t')) start++;
+                    int end = line.IndexOfAny(new[] { ';', '#' }, start);
+                    if (end < 0) end = line.Length;
+                    int comment = end;
+                    while (end > start && (line[end - 1] == ' ' || line[end - 1] == '\t')) end--;
+                    line = line.Substring(0, start) + value
+                        + (comment == start && comment < line.Length ? " " : "") + line.Substring(end);
+                    seen.Add(key);
+                }
+                result.Append(line);
+                if (i + 1 < parts.Length) result.Append(parts[i + 1]);
             }
             if (seen.Count < updates.Count)
             {
-                lines.Add("");
-                lines.Add("[untested]");
+                if (result.Length > 0 && result[result.Length - 1] != '\r' && result[result.Length - 1] != '\n') result.Append(newline);
+                result.Append(newline).Append("[untested]").Append(newline);
                 foreach (var update in updates)
-                    if (!seen.Contains(update.Key)) lines.Add(update.Key + " = " + update.Value);
+                    if (!seen.Contains(update.Key)) result.Append(update.Key).Append(" = ").Append(update.Value).Append(newline);
+            }
+            byte[] encoded = utf8.GetBytes(result.ToString());
+            if (bom)
+            {
+                byte[] withBom = new byte[encoded.Length + 3];
+                withBom[0] = 0xef; withBom[1] = 0xbb; withBom[2] = 0xbf;
+                Buffer.BlockCopy(encoded, 0, withBom, 3, encoded.Length);
+                encoded = withBom;
             }
             string id = Guid.NewGuid().ToString("N");
             string backup = iniPath + ".sun-shadow-" + id + ".bak";
             string temp = iniPath + ".sun-shadow-" + id + ".tmp";
             File.Copy(iniPath, backup, false);
+            if (!File.ReadAllBytes(backup).SequenceEqual(original))
+                throw new IOException("settings.ini changed while making the backup. Close the game and try again.");
+            bool created = false;
             try
             {
-                File.WriteAllLines(temp, lines.ToArray(), new UTF8Encoding(false));
+                using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    created = true;
+                    stream.Write(encoded, 0, encoded.Length);
+                    stream.Flush(true);
+                }
+                if (!File.ReadAllBytes(iniPath).SequenceEqual(original))
+                    throw new IOException("settings.ini changed during the update. Close the game and try again.");
                 File.Replace(temp, iniPath, null);
             }
-            finally { if (File.Exists(temp)) File.Delete(temp); }
+            finally { if (created && File.Exists(temp)) File.Delete(temp); }
             return backup;
         }
     }
