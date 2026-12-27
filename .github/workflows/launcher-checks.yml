@@ -1,0 +1,25 @@
+name: Launcher checks
+
+on:
+  pull_request:
+    paths:
+      - 'launcher/**'
+      - '.github/workflows/launcher-checks.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'launcher/**'
+      - '.github/workflows/launcher-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sun-shadow:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run sun-shadow checks
+        shell: pwsh
+        run: ./launcher/tests/check-sun-shadow.ps1
