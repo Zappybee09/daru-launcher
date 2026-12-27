@@ -41,7 +41,8 @@ jobs:
           if ($env:GITHUB_TOKEN) { $headers["Authorization"] = "Bearer $($env:GITHUB_TOKEN)" }
           $candidates = @()
           foreach ($repoUrl in @(
-            "https://api.github.com/repos/$($env:GITHUB_REPOSITORY)/releases"
+            "https://api.github.com/repos/$($env:GITHUB_REPOSITORY)/releases",
+            "https://api.github.com/repos/devadobe11-pixel/daru-launcher/releases"
           )) {
             try {
               $rels = Invoke-RestMethod -Uri $repoUrl -Headers $headers

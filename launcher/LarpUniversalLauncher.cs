@@ -1836,7 +1836,7 @@ namespace DaruLauncher
     // ========================================================================
     class LauncherForm : Form
     {
-        private const string AppVersion = "1.2.1";
+        private const string AppVersion = "1.2.2";
         private readonly string _larpRoot, _configPath;
         private readonly NativeApi.GpuInfo _gpu;
         private readonly Size _nativeRes;
@@ -3159,7 +3159,7 @@ namespace DaruLauncher
             AddRow(flp, "Drive Space (Cache)", "Free space on Daru's drive for rolling streaming cache (>= 10 GB recommended).", diskBox);
             AddRow(flp, "Import Saves (AMER / VODKA)", "Copy saves from AMER, VODKA, or larp folder (auto-backups current saves). Click Guide for paths.", savesBox);
             AddRow(flp, "Shader Cache", "Clear Daru's compiled shader cache if needed (keeps saves & settings). Always compile shaders fresh here.", cacheBox);
-            AddRow(flp, "Daru Updates", "Check devadobe11-pixel/daru-launcher releases for updates (keeps saves & settings).", updateBox);
+            AddRow(flp, "Daru Updates", "Check Zappybee09/daru-launcher releases for updates (keeps saves & settings).", updateBox);
 
             _pageSetup.Controls.Add(listCard);
             _pageSetup.Controls.Add(MakeSpacer(S(14)));
@@ -7062,8 +7062,8 @@ namespace DaruLauncher
             CheckForUpdatesAsync(true);
         }
 
-        private const string DaruRepo = "devadobe11-pixel/daru-launcher";
-        private const string DaruReleasesUrl = "https://github.com/devadobe11-pixel/daru-launcher/releases";
+        private const string DaruRepo = "Zappybee09/daru-launcher";
+        private const string DaruReleasesUrl = "https://github.com/Zappybee09/daru-launcher/releases";
         private bool _checkingUpdate;
 
         public static bool IsNewerVersion(string tag, string current)
