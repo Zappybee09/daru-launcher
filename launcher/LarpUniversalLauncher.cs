@@ -919,6 +919,52 @@ namespace DaruLauncher
         }
     }
 
+    static class SunShadowWorkaround
+    {
+        public static string Apply(string iniPath)
+        {
+            if (!File.Exists(iniPath)) throw new FileNotFoundException("Start the game once to create settings.ini.", iniPath);
+            var updates = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "directional_screen_space_shadow_quality", "0" },
+                { "rt_directional_shadows", "low" },
+                { "shadow_soft_shadows", "low" }
+            };
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var lines = new List<string>(File.ReadAllLines(iniPath, Encoding.UTF8));
+            for (int i = 0; i < lines.Count; i++)
+            {
+                string line = lines[i];
+                int eq = line.IndexOf('=');
+                if (eq < 1) continue;
+                string key = line.Substring(0, eq).Trim();
+                string value;
+                if (!updates.TryGetValue(key, out value)) continue;
+                int comment = line.IndexOfAny(new[] { ';', '#' }, eq + 1);
+                lines[i] = line.Substring(0, eq + 1) + " " + value + (comment < 0 ? "" : " " + line.Substring(comment));
+                seen.Add(key);
+            }
+            if (seen.Count < updates.Count)
+            {
+                lines.Add("");
+                lines.Add("[untested]");
+                foreach (var update in updates)
+                    if (!seen.Contains(update.Key)) lines.Add(update.Key + " = " + update.Value);
+            }
+            string id = Guid.NewGuid().ToString("N");
+            string backup = iniPath + ".sun-shadow-" + id + ".bak";
+            string temp = iniPath + ".sun-shadow-" + id + ".tmp";
+            File.Copy(iniPath, backup, false);
+            try
+            {
+                File.WriteAllLines(temp, lines.ToArray(), new UTF8Encoding(false));
+                File.Replace(temp, iniPath, null);
+            }
+            finally { if (File.Exists(temp)) File.Delete(temp); }
+            return backup;
+        }
+    }
+
     // ========================================================================
     // Custom Vector Graphics & Premium Controls
     // ========================================================================
@@ -2971,6 +3017,9 @@ namespace DaruLauncher
             if (_gpu.IsNvidia && NeedsExternalMfg()) AddRow(flp, "MFG Unlocker (RTX 30/20)", "SHA-256 verified Universal MFG Unlocker (bin\\mfg\\winmm.dll).", mfgBox);
             AddRow(flp, "Windows GPU Preference", "Force discrete GPU (High Performance) for Daru.", gpuBox);
             if (_gpu.IsNvidia) AddRow(flp, "NVIDIA Shader Heap", "Raise driver shader heap (1024+ MiB) to prevent 0x887A0005 crashes.", nvHeapBox);
+            AccentButton shadowFix = new AccentButton("Try Shadow Fix") { Size = Z(148, 30) };
+            shadowFix.Click += (s, e) => ApplySunShadowWorkaround();
+            AddRow(flp, "Blocky Sun Shadows", "Optional NVIDIA workaround. Lowers sun-shadow quality. Restart the game after applying.", shadowFix);
             AccentButton compileThreads = new AccentButton("Compile Threads...") { Size = Z(148, 30) };
             compileThreads.Click += (s, e) => ConfigureCompileThreads();
             AddRow(flp, "Shader Compile Threads", "Auto uses the existing memory-aware limit. More threads may use more RAM.", compileThreads);
@@ -3970,6 +4019,24 @@ namespace DaruLauncher
                 if (_qTraffic != null) _qTraffic.SelectedValue = (map.TryGetValue("traffic_density", out trafficVal) && !string.IsNullOrEmpty(trafficVal) && !trafficVal.Equals("default", StringComparison.OrdinalIgnoreCase)) ? trafficVal : "100%";
             }
             finally { _loadingUi = prevLoading; }
+        }
+
+        private void ApplySunShadowWorkaround()
+        {
+            if (MessageBox.Show(this, "Close the game first. This changes three sun-shadow settings to the documented workaround and creates a backup of settings.ini. Continue?",
+                "Sun-shadow workaround", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            try
+            {
+                string backup = SunShadowWorkaround.Apply(GameSettingsIni.GetPath(_larpRoot));
+                LoadIniRows();
+                MessageBox.Show(this, "Workaround applied. Restart the game to check the result.\n\nOriginal settings backup:\n" + backup,
+                    "Sun-shadow workaround", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Could not apply the workaround: " + ex.Message,
+                    "Sun-shadow workaround", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         private void ResetAllIniDefaults()
