@@ -3159,7 +3159,7 @@ namespace DaruLauncher
             AddRow(flp, "Drive Space (Cache)", "Free space on Daru's drive for rolling streaming cache (>= 10 GB recommended).", diskBox);
             AddRow(flp, "Import Saves (AMER / VODKA)", "Copy saves from AMER, VODKA, or larp folder (auto-backups current saves). Click Guide for paths.", savesBox);
             AddRow(flp, "Shader Cache", "Clear Daru's compiled shader cache if needed (keeps saves & settings). Always compile shaders fresh here.", cacheBox);
-            AddRow(flp, "Daru Updates", "Check Zappybee09/daru-launcher releases for updates (keeps saves & settings).", updateBox);
+            AddRow(flp, "Daru Updates", "Check " + DaruRepo + " releases for updates (keeps saves & settings).", updateBox);
 
             _pageSetup.Controls.Add(listCard);
             _pageSetup.Controls.Add(MakeSpacer(S(14)));
@@ -7063,7 +7063,7 @@ namespace DaruLauncher
         }
 
         private const string DaruRepo = "Zappybee09/daru-launcher";
-        private const string DaruReleasesUrl = "https://github.com/Zappybee09/daru-launcher/releases";
+        private const string DaruReleasesUrl = "https://github.com/" + DaruRepo + "/releases";
         private bool _checkingUpdate;
 
         public static bool IsNewerVersion(string tag, string current)
@@ -7092,6 +7092,7 @@ namespace DaruLauncher
             Thread t = new Thread(() =>
             {
                 string tag = null, url = null, zipUrl = null, zipName = null, sumsUrl = null, err = null;
+                bool noReleases = false;
                 try
                 {
                     ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
@@ -7107,6 +7108,7 @@ namespace DaruLauncher
                     using (StreamReader sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                     {
                         string json = sr.ReadToEnd();
+                        noReleases = json.Trim() == "[]";
                         Match mt = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
                         Match mu = Regex.Match(json, "\"html_url\"\\s*:\\s*\"(https://github\\.com/[^\"]+)\"");
                         Match mz = Regex.Match(json, "\"browser_download_url\"\\s*:\\s*\"(https://github\\.com/" + Regex.Escape(DaruRepo) + "/releases/download/[^\"]*DaruLauncher-[^\"]*Win64\\.zip)\"");
@@ -7120,7 +7122,7 @@ namespace DaruLauncher
                 catch (WebException wex)
                 {
                     HttpWebResponse hr = wex.Response as HttpWebResponse;
-                    if (hr != null && hr.StatusCode == HttpStatusCode.NotFound) tag = null;
+                    if (hr != null && hr.StatusCode == HttpStatusCode.NotFound) noReleases = true;
                     else err = wex.Message;
                 }
                 catch (Exception ex) { err = ex.Message; }
@@ -7146,6 +7148,12 @@ namespace DaruLauncher
                                 _updateBanner.Visible = true;
                             }
                             if (interactive) OnUpdateBannerClicked(url);
+                        }
+                        else if (noReleases)
+                        {
+                            if (_updateBanner != null) _updateBanner.Visible = false;
+                            if (_lblAdvUpdateVal != null) _lblAdvUpdateVal.Text = "No releases yet";
+                            if (interactive) MessageBox.Show("No published releases were found for " + DaruRepo + " yet.", "Daru — Updates", MessageBoxButtons.OK, MessageBoxIcon.Information);
                         }
                         else if (err != null)
                         {
