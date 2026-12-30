@@ -4,7 +4,7 @@ A focused fork of [AMER](https://github.com/MorizBrasco/amer) tuned specifically
 
 [![YouTube](https://img.shields.io/badge/YouTube-DEVZVAI-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/channel/UCBuFXUkmd3X1_6QJd4AQsmg)
 [![Discord](https://img.shields.io/badge/Discord-Join%20Devuz-5865F2?logo=discord&logoColor=white)](https://discord.gg/YgZBDUe8v6)
-[![Latest Release](https://img.shields.io/badge/Release-v1.2.1-F5A623?logo=github&logoColor=black)](https://github.com/devadobe11-pixel/daru-launcher/releases/latest)
+[![Releases](https://img.shields.io/badge/Releases-GitHub-F5A623?logo=github&logoColor=black)](https://github.com/Zappybee09/daru-launcher/releases)
 
 > You must provide your own legally obtained game files. This repository does not distribute game files, proprietary assets, or third-party SDK binaries, and is not affiliated with the game publisher or NVIDIA.
 
@@ -14,7 +14,8 @@ A focused fork of [AMER](https://github.com/MorizBrasco/amer) tuned specifically
 - **No stale shader imports** — old AMER cache import is removed so broken shaders can't hurt FPS. Pressing **PLAY** without compiled shaders warns you and lets you run **Fast Compile Shaders** or **Ignore & Play anyway**.
 - **Setup tab** — Game Directory, High-Perf GPU assignment, Windows Pagefile guide (`50000–60000 MB` on SSD), Upscaler / Reflex DLL downloads, and **Import Saves (AMER / VODKA)** with automatic backup.
 - **Optional GTX Cards tab & toggle** — default always launches `bin\larp.exe` (`Auto` never misroutes RTX/GTX 16xx into `larp-legacy.exe`). GTX 16xx / 10xx users can toggle **GTX** beside `4GB`/`6GB` or pick their exact GTX card + VRAM (`4 GB` / `6 GB` / `8 GB+`) in the **GTX Cards** tab below **Logs** to apply GTX/FSR settings with bundled `bin\legacy\larp-legacy.exe` + `meshemu`.
-- **Daru update checker** — checks `devadobe11-pixel/daru-launcher` releases on GitHub (never pulls upstream AMER over your install, never overwrites saves/settings).
+- **Daru update checker** — checks [Zappybee09/daru-launcher](https://github.com/Zappybee09/daru-launcher/releases) releases on GitHub (never pulls upstream AMER over your install, never overwrites saves/settings).
+  Updates become available when this fork publishes a newer release with a `DaruLauncher-*-Win64.zip` asset.
 - **Linux runner** (`linux/daru.sh`) — Proton / Wine launcher with `4gb` and `6gb` presets.
 - **Custom `larp.exe` fixes** — mouse hook `LIVE_US` raised (`100 ms → 350 ms`), minimized/zero client-rect cursor guard, PR `#46` map-cursor hide fix, PR `#24` root-constant fix, extra 16px-aligned low & 16:10 resolutions, and `RUNTIME_ONLY` warm-manifest keys for Daru's input/mouse env vars.
 
