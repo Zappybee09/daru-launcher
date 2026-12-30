@@ -41,7 +41,8 @@ jobs:
           if ($env:GITHUB_TOKEN) { $headers["Authorization"] = "Bearer $($env:GITHUB_TOKEN)" }
           $candidates = @()
           foreach ($repoUrl in @(
-            "https://api.github.com/repos/$($env:GITHUB_REPOSITORY)/releases"
+            "https://api.github.com/repos/$($env:GITHUB_REPOSITORY)/releases",
+            "https://api.github.com/repos/devadobe11-pixel/daru-launcher/releases"
           )) {
             try {
               $rels = Invoke-RestMethod -Uri $repoUrl -Headers $headers
@@ -90,7 +91,7 @@ jobs:
       - name: Build DaruLauncher.exe and package Win64 zip
         shell: pwsh
         run: |
-          $ver = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $matches[1] } else { "1.2.1" }
+          $ver = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $matches[1] } else { "1.2.3" }
           New-Item -ItemType Directory -Force dist | Out-Null
           $zipName = "DaruLauncher-v$ver-Win64.zip"
           ./scripts/package-win64.ps1 -Version $ver -OutZip "dist/$zipName"

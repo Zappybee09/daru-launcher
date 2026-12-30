@@ -1,4 +1,4 @@
-# Daru Launcher v1.2.1
+# Daru Launcher v1.2.3
 
 A focused fork of [AMER](https://github.com/MorizBrasco/amer) tuned specifically for **4 GB & 6 GB VRAM GPUs** (plus optional **GTX Cards** support) — matte obsidian × warm amber original UI, 4 verified presets (`720p 2x` default, `720p 3x`, `936p 2x`, `936p 3x`), Rain Fix, Mods tab, real custom `WxH` resolution, and safe in-place auto-updates.
 
